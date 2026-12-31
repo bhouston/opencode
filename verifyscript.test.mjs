@@ -67,6 +67,24 @@ const sourceFailure = findCounterexample(
 if (sourceFailure) throw new Error(JSON.stringify(sourceFailure))
 console.log('promptCharsPerToken: no counterexample in 5000 generated inputs')
 
+
+const { isFallbackTitle } = await import('./packages/util/src/session-title-fallback.ts')
+const titles = [undefined, '', 'New session - 2026-12-30T00:00:00.000Z', 'Child session - 2026-12-30T00:00:00.000Z', 'other', 'New session - invalid']
+const titleFailure = findCounterexample(
+  (integer) => ({ title: titles[integer(0, titles.length - 1)] }),
+  ({ title }) => {
+    const result = isFallbackTitle(title)
+    return (title !== undefined || result === true) &&
+      (title !== 'New session - 2026-12-30T00:00:00.000Z' || result === true) &&
+      (title !== 'Child session - 2026-12-30T00:00:00.000Z' || result === true) &&
+      (title !== '' || result === false) &&
+      (!result || title === undefined || title.startsWith('New session - ') || title.startsWith('Child session - '))
+  },
+  { numRuns: 5000 },
+)
+if (titleFailure) throw new Error(JSON.stringify(titleFailure))
+console.log('isFallbackTitle: no counterexample in 5000 generated inputs')
+
 const { head, tail } = await import('./packages/util/src/text-boundary.ts')
 const texts = ['', 'hello', '😀x', 'a😀', '\ud800', '\udc00']
 const limits = [NaN, -1, -0, 0, 0.5, 1, 2, 3, Infinity]

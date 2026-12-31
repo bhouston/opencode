@@ -21,7 +21,14 @@ export function displayLabel(info: Pick<Info, "title" | "parentID">) {
   return info.title.match(pattern)?.[1] ?? info.title
 }
 
-/** Recognizes missing and historical root or child fallback titles. */
+/**
+ * Recognizes missing and historical root or child fallback titles.
+ * @ensures implies(title === undefined, result === true)
+ * @ensures implies(title === "New session - 2026-12-30T00:00:00.000Z", result === true)
+ * @ensures implies(title === "Child session - 2026-12-30T00:00:00.000Z", result === true)
+ * @ensures implies(title === "", result === false)
+ * @ensures implies(result && title !== undefined, title.startsWith("New session - ") || title.startsWith("Child session - "))
+ */
 export function isFallbackTitle(title?: string) {
   return title === undefined || pattern.test(title)
 }
