@@ -135,6 +135,39 @@ const refFailure = findCounterexample(
 if (refFailure) throw new Error(JSON.stringify(refFailure))
 console.log('formatRef: no counterexample in 5000 generated inputs')
 
+const { isLineRangeHash } = await import('./packages/util/src/path.ts')
+const hashes = ['#L1', '#L1-L2', '#L1C2', '', '#L', '#Lx', '#l23', '#L5-10', '#L1C2-L3C4', 'file#L1']
+const hashFailure = findCounterexample(
+  (integer) => ({ hash: hashes[integer(0, hashes.length - 1)] }),
+  ({ hash }) => {
+    const result = isLineRangeHash(hash)
+    return (!(hash === '#L1' || hash === '#L1-L2' || hash === '#L1C2') || result) &&
+      (!(hash === '' || hash === '#L' || hash === '#Lx') || !result)
+  },
+  { numRuns: 5000 },
+)
+if (hashFailure) throw new Error(JSON.stringify(hashFailure))
+console.log('isLineRangeHash: no counterexample in 5000 generated inputs')
+
+const { verbosityLabel } = await import('./packages/tui/src/mini/verbosity.ts')
+const { blockerStatus } = await import('./packages/tui/src/mini/session-data.ts')
+const levels = ['quiet', 'default', 'everything', 'custom']
+const views = [{ type: 'prompt' }, { type: 'permission', request: {} }, { type: 'form', request: {} }]
+const labelsFailure = findCounterexample(
+  (integer) => ({ level: levels[integer(0, levels.length - 1)], view: views[integer(0, views.length - 1)] }),
+  ({ level, view }) => {
+    const label = verbosityLabel(level)
+    const status = blockerStatus(view)
+    return (level !== 'quiet' || label === 'Quiet') && (level !== 'default' || label === 'Default') &&
+      (level !== 'everything' || label === 'Everything') && (level !== 'custom' || label === 'Custom') &&
+      (view.type !== 'prompt' || status === '') && (view.type !== 'permission' || status === 'awaiting permission') &&
+      (view.type !== 'form' || status === 'awaiting form')
+  },
+  { numRuns: 5000 },
+)
+if (labelsFailure) throw new Error(JSON.stringify(labelsFailure))
+console.log('verbosityLabel and blockerStatus: no counterexample in 5000 generated inputs')
+
 const names = [undefined, '', '5 hour', 'weekly', 'monthly', 'other']
 const failure = findCounterexample(
   (integer) => ({ limitName: names[integer(0, names.length - 1)] }),

@@ -157,6 +157,11 @@ function toLineRange(first: number, second: number) {
   }
 }
 
+/**
+ * Recognizes a line or line-range URL fragment.
+ * @ensures implies(hash === "#L1" || hash === "#L1-L2" || hash === "#L1C2", result)
+ * @ensures implies(hash === "" || hash === "#L" || hash === "#Lx", !result)
+ */
 export function isLineRangeHash(hash: string) {
   return lineHashPattern.test(hash)
 }

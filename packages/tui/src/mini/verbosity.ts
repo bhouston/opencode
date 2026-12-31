@@ -41,6 +41,13 @@ export function verbosityPreset(level: MiniVerbosity): VerbosityKnobs {
   return { ...presets[level] }
 }
 
+/**
+ * Human-readable label for each verbosity setting.
+ * @ensures implies(level === "quiet", result === "Quiet")
+ * @ensures implies(level === "default", result === "Default")
+ * @ensures implies(level === "everything", result === "Everything")
+ * @ensures implies(level === "custom", result === "Custom")
+ */
 export function verbosityLabel(level: MiniVerbosity | "custom") {
   return labels[level]
 }
