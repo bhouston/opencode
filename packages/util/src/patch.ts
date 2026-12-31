@@ -301,6 +301,10 @@ function parseUpdate(
   return { chunks, next: index }
 }
 
+/**
+ * Recognizes a patch terminator or the header of a file operation.
+ * @ensures result === (line === "*** End Patch" || line.startsWith("*** Add File: ") || line.startsWith("*** Delete File: ") || line.startsWith("*** Update File: "))
+ */
 function isBoundary(line: string) {
   return (
     line === "*** End Patch" ||
@@ -370,8 +374,11 @@ function matches(
   return pattern.every((line, index) => compare(lines[offset + index]!, line))
 }
 
+/** @ensures result === (left === right) */
 const exact = (left: string, right: string) => left === right
+/** @ensures result === (left.trimEnd() === right.trimEnd()) */
 const rstrip = (left: string, right: string) => left.trimEnd() === right.trimEnd()
+/** @ensures result === (left.trim() === right.trim()) */
 const trim = (left: string, right: string) => left.trim() === right.trim()
 const normalized = (left: string, right: string) => normalize(left.trim()) === normalize(right.trim())
 const normalize = (value: string) =>

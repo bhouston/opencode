@@ -12,6 +12,11 @@
     "packages/ai/src/protocols/utils/image-sizing.ts",
     "packages/core/src/environment/files.ts",
     "packages/util/src/media.ts",
-    "packages/core/src/mime.ts"
+    "packages/core/src/mime.ts",
+    "packages/util/src/patch.ts",
+    "packages/util/src/record.ts",
+    "packages/ai/src/utils/record.ts",
+    "packages/tui/src/util/record.ts",
+    "packages/tui/src/util/model.ts"
   ]
 }

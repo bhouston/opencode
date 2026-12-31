@@ -11,6 +11,11 @@ const FILE_INNER = new Set(["read", "edit", "write", "grep", "glob", "ls"])
 const FILE_DIRECT = new Set([...FILE_INNER, "list"])
 const SHELL_TOOLS = new Set(["shell", "bash"])
 const norm = (s: string) => s.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase()
+/**
+ * Keeps strings and maps other values to an empty label.
+ * @ensures implies(typeof v === "string", result === v)
+ * @ensures implies(typeof v !== "string", result === "")
+ */
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 const compact = (s: string, max = 48) => s.replace(/\s+/g, " ").trim().slice(0, max)
 

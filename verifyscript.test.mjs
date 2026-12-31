@@ -12,7 +12,7 @@ console.log('serializeSessionMention: no counterexample in 5000 generated inputs
 
 const { render } = await import('./packages/core/src/session/background-result.ts')
 const { key } = await import('./packages/core/src/integration/connection.ts')
-const strings = ['', 'id', 'line\nvalue', '<>&', 'é', 'credential:']
+const strings = ['', 'id', 'line\nvalue', '<>&', 'Ã©', 'credential:']
 const resultFailure = findCounterexample(
   (integer) => ({ attributes: strings[integer(0, strings.length - 1)], body: strings[integer(0, strings.length - 1)] }),
   ({ attributes, body }) => render(attributes, body) === '<background-result ' + attributes + '>\n' + body + '\n</background-result>',
@@ -106,6 +106,34 @@ const textualFailure = findCounterexample(
 )
 if (textualFailure) throw new Error(JSON.stringify(textualFailure))
 console.log('isTextual: no counterexample in 5000 generated inputs')
+
+const { isRecord: utilRecord } = await import('./packages/util/src/record.ts')
+const { isRecord: aiRecord } = await import('./packages/ai/src/utils/record.ts')
+const { isRecord: tuiRecord } = await import('./packages/tui/src/util/record.ts')
+const recordInputs = [null, undefined, 0, NaN, '', false, [], [1], {}, { name: 'x' }, new Date(0)]
+const recordFailure = findCounterexample(
+  (integer) => ({ value: recordInputs[integer(0, recordInputs.length - 1)] }),
+  ({ value }) => {
+    const expected = value !== null && typeof value === 'object' && !Array.isArray(value)
+    return utilRecord(value) === expected && aiRecord(value) === expected && tuiRecord(value) === expected
+  },
+  { numRuns: 5000 },
+)
+if (recordFailure) throw new Error(JSON.stringify(recordFailure))
+console.log('record contracts: no counterexample in 5000 generated inputs')
+
+const { formatRef } = await import('./packages/tui/src/util/model.ts')
+const refFailure = findCounterexample(
+  (integer) => ({ model: { providerID: strings[integer(0, strings.length - 1)], id: strings[integer(0, strings.length - 1)], variant: [undefined, ...strings][integer(0, strings.length)] } }),
+  ({ model }) => {
+    const result = formatRef(model)
+    return (model.variant !== undefined || result === model.providerID + '/' + model.id) &&
+      (model.variant === undefined || result === model.providerID + '/' + model.id + '/' + model.variant)
+  },
+  { numRuns: 5000 },
+)
+if (refFailure) throw new Error(JSON.stringify(refFailure))
+console.log('formatRef: no counterexample in 5000 generated inputs')
 
 const names = [undefined, '', '5 hour', 'weekly', 'monthly', 'other']
 const failure = findCounterexample(
