@@ -21,7 +21,7 @@ export const LOCALES = [
 
 export type Locale = (typeof LOCALES)[number]
 
-export const LOCALE_COOKIE = "oc_locale" as const
+export const LOCALE_COOKIE = "oc_locale"
 export const LOCALE_HEADER = "x-opencode-locale" as const
 
 const LABEL = {
@@ -66,6 +66,12 @@ const TAG = {
   tr: "tr",
 } satisfies Record<Locale, string>
 
+/**
+ * Ensures a pathname starts with a slash without changing an already rooted path.
+ * @ensures result.startsWith("/")
+ * @ensures implies(pathname.startsWith("/"), result === pathname)
+ * @ensures implies(!pathname.startsWith("/"), result === "/" + pathname)
+ */
 export function fix(pathname: string) {
   if (pathname.startsWith("/")) return pathname
   return `/${pathname}`
@@ -91,14 +97,30 @@ export function strip(pathname: string) {
   return `/${next}`
 }
 
+/**
+ * Returns the human-readable name of a supported locale.
+ * @ensures result.length > 0
+ * @ensures implies(locale === "en", result === "English")
+ */
 export function label(locale: Locale) {
   return LABEL[locale]
 }
 
+/**
+ * Returns a language tag for a supported locale.
+ * @ensures result.length > 0
+ * @ensures implies(locale === "en", result === "en")
+ * @ensures implies(locale === "zht", result === "zh-Hant")
+ */
 export function tag(locale: Locale) {
   return TAG[locale]
 }
 
+/**
+ * Arabic is displayed right to left; the other supported locales are left to right.
+ * @ensures implies(locale === "ar", result === "rtl")
+ * @ensures implies(locale !== "ar", result === "ltr")
+ */
 export function dir(locale: Locale) {
   if (locale === "ar") return "rtl"
   return "ltr"
@@ -187,6 +209,10 @@ export function cookie(locale: Locale) {
   return `${LOCALE_COOKIE}=${encodeURIComponent(locale)}; Path=/; Max-Age=31536000; SameSite=Lax`
 }
 
+/**
+ * Expires the locale preference cookie.
+ * @ensures result === "oc_locale=; Path=/; Max-Age=0; SameSite=Lax"
+ */
 export function clearCookie() {
   return `${LOCALE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
 }

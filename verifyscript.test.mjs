@@ -1,6 +1,55 @@
 import { findCounterexample } from '@verifyscript/core'
 import { goWindowName, servedByConsole, usageLevel } from './packages/tui/src/util/usage-limits.ts'
 
+const { serializeSessionMention } = await import('./packages/util/src/session-mention.ts')
+const mentionFailure = findCounterexample(
+  (integer) => ({ mention: { id: 'ses_' + Array.from({ length: integer(0, 32) }, () => String.fromCharCode(integer(32, 126))).join('') } }),
+  ({ mention }) => serializeSessionMention(mention) === '@session:' + mention.id,
+  { numRuns: 5000 },
+)
+if (mentionFailure) throw new Error(JSON.stringify(mentionFailure))
+console.log('serializeSessionMention: no counterexample in 5000 generated inputs')
+
+const { render } = await import('./packages/core/src/session/background-result.ts')
+const { key } = await import('./packages/core/src/integration/connection.ts')
+const strings = ['', 'id', 'line\nvalue', '<>&', 'é', 'credential:']
+const resultFailure = findCounterexample(
+  (integer) => ({ attributes: strings[integer(0, strings.length - 1)], body: strings[integer(0, strings.length - 1)] }),
+  ({ attributes, body }) => render(attributes, body) === '<background-result ' + attributes + '>\n' + body + '\n</background-result>',
+  { numRuns: 5000 },
+)
+if (resultFailure) throw new Error(JSON.stringify(resultFailure))
+console.log('render: no counterexample in 5000 generated inputs')
+const keyFailure = findCounterexample(
+  (integer) => ({ connection: [undefined, { type: 'credential', id: strings[integer(0, strings.length - 1)] }, { type: 'env', name: strings[integer(0, strings.length - 1)] }][integer(0, 2)] }),
+  ({ connection }) => {
+    const result = key(connection)
+    return (connection !== undefined || result === undefined) &&
+      (connection === undefined || connection.type !== 'credential' || result === 'credential:' + connection.id) &&
+      (connection === undefined || connection.type !== 'env' || result === 'env:' + connection.name)
+  },
+  { numRuns: 5000 },
+)
+if (keyFailure) throw new Error(JSON.stringify(keyFailure))
+console.log('key: no counterexample in 5000 generated inputs')
+
+const { fix, dir, clearCookie, label, tag, LOCALES } = await import('./packages/locale/src/index.ts')
+const localeFailure = findCounterexample(
+  (integer) => ({ pathname: strings[integer(0, strings.length - 1)], locale: LOCALES[integer(0, LOCALES.length - 1)] }),
+  ({ pathname, locale }) => {
+    const fixed = fix(pathname)
+    return fixed.startsWith('/') && (!pathname.startsWith('/') || fixed === pathname) &&
+      (pathname.startsWith('/') || fixed === '/' + pathname) &&
+      (locale !== 'ar' || dir(locale) === 'rtl') && (locale === 'ar' || dir(locale) === 'ltr') &&
+      clearCookie() === 'oc_locale=; Path=/; Max-Age=0; SameSite=Lax' &&
+      label(locale).length > 0 && (locale !== 'en' || label(locale) === 'English') &&
+      tag(locale).length > 0 && (locale !== 'en' || tag(locale) === 'en') && (locale !== 'zht' || tag(locale) === 'zh-Hant')
+  },
+  { numRuns: 5000 },
+)
+if (localeFailure) throw new Error(JSON.stringify(localeFailure))
+console.log('locale contracts: no counterexample in 5000 generated inputs')
+
 const names = [undefined, '', '5 hour', 'weekly', 'monthly', 'other']
 const failure = findCounterexample(
   (integer) => ({ limitName: names[integer(0, names.length - 1)] }),

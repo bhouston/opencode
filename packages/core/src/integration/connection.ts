@@ -14,7 +14,12 @@ export type Info = Connection.Info
 export const Status = Connection.Status
 export type Status = Connection.Status
 
-/** Identity of an access choice; labels and refreshed token values do not identify a new connection. */
+/**
+ * Identity of an access choice; labels and refreshed token values do not identify a new connection.
+ * @ensures implies(connection === undefined, result === undefined)
+ * @ensures implies(connection !== undefined && connection.type === "credential", result === "credential:" + connection.id)
+ * @ensures implies(connection !== undefined && connection.type === "env", result === "env:" + connection.name)
+ */
 export function key(
   connection:
     | { readonly type: "credential"; readonly id: string }

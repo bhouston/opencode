@@ -10,6 +10,10 @@
   "include": [
     "packages/core/src/session/context-usage-classify.ts",
     "packages/tui/src/util/usage-limits.ts",
-    "packages/util/src/session-title-fallback.ts"
+    "packages/util/src/session-title-fallback.ts",
+    "packages/util/src/session-mention.ts",
+    "packages/core/src/session/background-result.ts",
+    "packages/core/src/integration/connection.ts",
+    "packages/locale/src/index.ts"
   ]
 }
