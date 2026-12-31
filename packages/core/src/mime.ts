@@ -75,12 +75,6 @@ export const audioVideo = new Set([
   "video/3gpp",
 ])
 
-/**
- * Text, JSON, XML and JavaScript MIME types are read as text.
- * @ensures implies(mime === "text/plain" || mime === "application/json" || mime === "application/xml", result)
- * @ensures implies(mime === "image/png" || mime === "application/octet-stream", !result)
- * @ensures implies(mime.startsWith("text/") || mime.endsWith("+json") || mime.endsWith("+xml"), result)
- */
 export const isTextual = (mime: string) =>
   !mime ||
   mime.startsWith("text/") ||

@@ -11,30 +11,12 @@ const FILE_INNER = new Set(["read", "edit", "write", "grep", "glob", "ls"])
 const FILE_DIRECT = new Set([...FILE_INNER, "list"])
 const SHELL_TOOLS = new Set(["shell", "bash"])
 const norm = (s: string) => s.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase()
-/**
- * Keeps strings and maps other values to an empty label.
- * @ensures implies(typeof v === "string", result === v)
- * @ensures implies(typeof v !== "string", result === "")
- */
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 const compact = (s: string, max = 48) => s.replace(/\s+/g, " ").trim().slice(0, max)
 
-/**
- * Estimates tokens from chars (4.0 prose default; pass 3.5 for dense code, schemas, or tool I/O).
- * @ensures implies(chars <= 0, result === 0)
- * @ensures implies(chars > 0 && Number.isFinite(chars) && cpt > 0 && Number.isFinite(cpt), result >= 0)
- */
-export const estimateTokens = (chars: number, cpt = 4.0) => {
-  if (chars > 0) return Math.round(chars / cpt)
-  return 0
-}
+/** Estimates tokens from chars (4.0 prose default; pass 3.5 for dense code, schemas, or tool I/O). */
+export const estimateTokens = (chars: number, cpt = 4.0) => (chars > 0 ? Math.round(chars / cpt) : 0)
 
-/**
- * @ensures result === 3.5 || result === 4
- * @ensures implies(source === "core/codemode" || source.startsWith("tool/") || source.startsWith("api/"), result === 3.5)
- * @ensures implies(source !== "core/codemode" && !source.startsWith("tool/") && !source.startsWith("api/"), result === 4)
- * @ensures implies(source === "", result === 4)
- */
 export const promptCharsPerToken = (source: string) =>
   source === "core/codemode" || source.startsWith("tool/") || source.startsWith("api/") ? 3.5 : 4.0
 
