@@ -14,8 +14,13 @@ const norm = (s: string) => s.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCas
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 const compact = (s: string, max = 48) => s.replace(/\s+/g, " ").trim().slice(0, max)
 
-/** Estimates tokens from chars (4.0 prose default; pass 3.5 for dense code, schemas, or tool I/O). */
-export const estimateTokens = (chars: number, cpt = 4.0) => (chars > 0 ? Math.round(chars / cpt) : 0)
+/**
+ * Estimates tokens from chars (4.0 prose default; pass 3.5 for dense code, schemas, or tool I/O).
+ */
+export const estimateTokens = (chars: number, cpt = 4.0) => {
+  if (chars > 0) return Math.round(chars / cpt)
+  return 0
+}
 
 export const promptCharsPerToken = (source: string) =>
   source === "core/codemode" || source.startsWith("tool/") || source.startsWith("api/") ? 3.5 : 4.0
