@@ -3,8 +3,14 @@ export function parse(value: string) {
   return { providerID, modelID: modelID.join("/") }
 }
 
+/**
+ * Formats a provider and model ID, appending a variant only when supplied.
+ * @ensures implies(model.variant === undefined, result === model.providerID + "/" + model.id)
+ * @ensures implies(model.variant !== undefined, result === model.providerID + "/" + model.id + "/" + model.variant)
+ */
 export function formatRef(model: { providerID: string; id: string; variant?: string }) {
-  return [model.providerID, model.id, model.variant].filter((value) => value !== undefined).join("/")
+  const base = `${model.providerID}/${model.id}`
+  return model.variant === undefined ? base : `${base}/${model.variant}`
 }
 
 export function switchLabel(
