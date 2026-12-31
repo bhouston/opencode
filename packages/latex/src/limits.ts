@@ -3,6 +3,11 @@ import { LatexParseError } from "./types"
 export const DEFAULT_MAX_SOURCE_LENGTH = 100_000
 export const DEFAULT_MAX_NESTING_DEPTH = 256
 
+/**
+ * Uses the fallback when no value is supplied, otherwise returns the supplied valid limit.
+ * @ensures implies(value === undefined, Object.is(result, fallback))
+ * @ensures implies(value !== undefined, Object.is(result, value))
+ */
 export function resolvePositiveInteger(value: number | undefined, fallback: number, optionName: string): number {
   if (value === undefined) return fallback
   if (!Number.isSafeInteger(value) || value < 1) {

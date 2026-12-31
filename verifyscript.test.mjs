@@ -50,6 +50,23 @@ const localeFailure = findCounterexample(
 if (localeFailure) throw new Error(JSON.stringify(localeFailure))
 console.log('locale contracts: no counterexample in 5000 generated inputs')
 
+const { resolvePositiveInteger } = await import('./packages/latex/src/limits.ts')
+const numberValues = [undefined, NaN, Infinity, -Infinity, -0, 0, 1, 7, 1.5, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER + 1]
+const limitFailure = findCounterexample(
+  (integer) => ({ value: numberValues[integer(0, numberValues.length - 1)], fallback: numberValues[integer(1, numberValues.length - 1)] }),
+  ({ value, fallback }) => {
+    try {
+      const result = resolvePositiveInteger(value, fallback, 'limit')
+      return (value !== undefined || Object.is(result, fallback)) && (value === undefined || Object.is(result, value))
+    } catch {
+      return value !== undefined && (!Number.isSafeInteger(value) || value < 1)
+    }
+  },
+  { numRuns: 5000 },
+)
+if (limitFailure) throw new Error(JSON.stringify(limitFailure))
+console.log('resolvePositiveInteger: no counterexample in 5000 generated inputs')
+
 const names = [undefined, '', '5 hour', 'weekly', 'monthly', 'other']
 const failure = findCounterexample(
   (integer) => ({ limitName: names[integer(0, names.length - 1)] }),
