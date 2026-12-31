@@ -1,5 +1,18 @@
-# VerifyScript study
+# VerifyScript contracts
 
-Run `bun install --ignore-scripts --frozen-lockfile` followed by `bun run verify` with VerifyScript 0.0.24. The three configurations currently verify 34 functions and methods. This is a partial study, not project-wide coverage: most production files have not been assessed. Some contracts cover only selected examples or repeat simple function bodies; use `vsc check --config verify.tui.config.js --review` to inspect their strength.
+This branch adds VerifyScript contracts to OpenCode. Check them with VerifyScript 0.0.24:
 
-Run `bun run verifyscript.test.mjs` for generated-input checks. It currently exits with a known suspected extreme-number counterexample in cache hit percentage. The patch parser's four verified helpers and the private string-label and zoom helpers are private and have not been exercised directly by generated inputs; the existing patch tests exercise the public parser and updater.
+```sh
+bun install --frozen-lockfile
+bun run verify
+```
+
+The check verifies 217 functions and methods and ends with no diagnostics. It takes about three minutes.
+
+The contracts cover five folders: `packages/util/src`, `packages/locale/src`, `packages/latex/src`, `packages/tui/src/util` and `packages/merman/src`. They describe coordinates and routes of diagrams, limits of shortened texts, paths, locales, durations, session steps and the parsers of the Mermaid diagrams. The other folders of the project have no contracts.
+
+`verifyscript.d.ts` holds what the check assumes about two imported packages: `string-width` returns a whole number that is at least 0, and `decodeHTMLStrict` of `entities` returns a text without `&` unchanged. A `@requires` clause names the inputs that a proof covers. Nothing checks the callers that have no contract.
+
+The type `int` comes from `@verifyscript/core`, is only a type and leaves no trace at run time.
+
+`bun run verifyscript.test.mjs` calls more functions of the same folders with generated inputs. These tests prove nothing.

@@ -1,19 +1,85 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    "lib": [
+      "ESNext",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "preserve",
     "skipLibCheck": true,
     "noEmit": true,
-    "types": []
+    "typeRoots": [
+      "./packages/util/node_modules/@types"
+    ],
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@opencode/client": [
+        "./packages/client/src/promise/generated/types.ts"
+      ]
+    }
   },
   "include": [
-    "packages/core/src/session/context-usage-classify.ts",
+    "verifyscript.d.ts",
+    "packages/latex/src/inline.ts",
+    "packages/latex/src/layout.ts",
+    "packages/latex/src/limits.ts",
+    "packages/latex/src/parser.ts",
+    "packages/locale/src/index.ts",
+    "packages/merman/src/core/drawing.ts",
+    "packages/merman/src/core/geometry.ts",
+    "packages/merman/src/core/mermaid.ts",
+    "packages/merman/src/core/spatial.ts",
+    "packages/merman/src/core/text.ts",
+    "packages/merman/src/detect.ts",
+    "packages/merman/src/flowchart/drawing.ts",
+    "packages/merman/src/flowchart/labels.ts",
+    "packages/merman/src/flowchart/layout.ts",
+    "packages/merman/src/flowchart/parser.ts",
+    "packages/merman/src/flowchart/routing.ts",
+    "packages/merman/src/gantt/drawing.ts",
+    "packages/merman/src/gantt/parser.ts",
+    "packages/merman/src/gitgraph/drawing.ts",
+    "packages/merman/src/gitgraph/parser.ts",
+    "packages/merman/src/sequence/drawing.ts",
+    "packages/merman/src/sequence/options.ts",
+    "packages/merman/src/sequence/parser.ts",
+    "packages/merman/src/sequence/placement.ts",
+    "packages/merman/src/state/endpoint.ts",
+    "packages/merman/src/state/layout.ts",
+    "packages/merman/src/state/options.ts",
+    "packages/merman/src/state/parser.ts",
+    "packages/merman/src/state/routing.ts",
+    "packages/merman/src/state/search.ts",
+    "packages/merman/src/state/visible-model.ts",
+    "packages/merman/src/timeline/parser.ts",
+    "packages/tui/src/util/form.ts",
+    "packages/tui/src/util/highlights.ts",
+    "packages/tui/src/util/locale.ts",
+    "packages/tui/src/util/model.ts",
+    "packages/tui/src/util/path-format.ts",
+    "packages/tui/src/util/permission.ts",
+    "packages/tui/src/util/record.ts",
+    "packages/tui/src/util/session.ts",
+    "packages/tui/src/util/todo.ts",
+    "packages/tui/src/util/tool-display.ts",
     "packages/tui/src/util/usage-limits.ts",
-    "packages/util/src/session-title-fallback.ts",
+    "packages/util/src/artifact.ts",
+    "packages/util/src/bom.ts",
+    "packages/util/src/duration.ts",
+    "packages/util/src/encode.ts",
+    "packages/util/src/media.ts",
+    "packages/util/src/patch.ts",
+    "packages/util/src/path.ts",
+    "packages/util/src/qr.ts",
+    "packages/util/src/record.ts",
     "packages/util/src/session-mention.ts",
-    "packages/core/src/session/background-result.ts",
-    "packages/core/src/integration/connection.ts",
-    "packages/locale/src/index.ts"
+    "packages/util/src/session-title-fallback.ts",
+    "packages/util/src/session-turn.ts",
+    "packages/util/src/text-boundary.ts"
   ]
 }

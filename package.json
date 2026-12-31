@@ -31,7 +31,7 @@
     "random": "echo 'Random script'",
     "sso": "aws sso login --sso-session=opencode --no-browser",
     "test": "echo 'do not run tests from root' && exit 1",
-    "verify": "vsc && vsc --config verify.latex.config.js && vsc --config verify.tui.config.js"
+    "verify": "vsc"
   },
   "workspaces": {
     "packages": [
