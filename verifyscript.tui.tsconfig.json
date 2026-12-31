@@ -10,6 +10,8 @@
   "include": [
     "packages/tui/src/mini/prompt.shared.ts",
     "packages/ai/src/protocols/utils/image-sizing.ts",
-    "packages/core/src/environment/files.ts"
+    "packages/core/src/environment/files.ts",
+    "packages/util/src/media.ts",
+    "packages/core/src/mime.ts"
   ]
 }

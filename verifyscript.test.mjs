@@ -82,6 +82,31 @@ const extraFailure = findCounterexample(
 if (extraFailure) throw new Error(JSON.stringify(extraFailure))
 console.log('command, image and range contracts: no counterexample in 5000 generated inputs')
 
+const { networkPath } = await import('./packages/util/src/media.ts')
+const networkPrefixes = ['', '/', '\\', '//', '\\\\', '/\\', '\\/', 'x/']
+const networkFailure = findCounterexample(
+  (integer) => ({ file: networkPrefixes[integer(0, networkPrefixes.length - 1)] + strings[integer(0, strings.length - 1)] }),
+  ({ file }) => networkPath(file) === (file.startsWith('//') || file.startsWith('\\\\') || file.startsWith('/\\') || file.startsWith('\\/')),
+  { numRuns: 5000 },
+)
+if (networkFailure) throw new Error(JSON.stringify(networkFailure))
+console.log('networkPath: no counterexample in 5000 generated inputs')
+
+const { isTextual } = await import('./packages/core/src/mime.ts')
+const mediaTypes = ['', 'text/plain', 'text/html', 'application/json', 'application/xml', 'image/png', 'application/octet-stream', 'application/ld+json', 'application/example+xml', 'other']
+const textualFailure = findCounterexample(
+  (integer) => ({ mime: mediaTypes[integer(0, mediaTypes.length - 1)] }),
+  ({ mime }) => {
+    const result = isTextual(mime)
+    return (!(mime === 'text/plain' || mime === 'application/json' || mime === 'application/xml') || result) &&
+      (!(mime === 'image/png' || mime === 'application/octet-stream') || !result) &&
+      (!(mime.startsWith('text/') || mime.endsWith('+json') || mime.endsWith('+xml')) || result)
+  },
+  { numRuns: 5000 },
+)
+if (textualFailure) throw new Error(JSON.stringify(textualFailure))
+console.log('isTextual: no counterexample in 5000 generated inputs')
+
 const names = [undefined, '', '5 hour', 'weekly', 'monthly', 'other']
 const failure = findCounterexample(
   (integer) => ({ limitName: names[integer(0, names.length - 1)] }),
@@ -141,7 +166,7 @@ const sourceFailure = findCounterexample(
   (integer) => ({ source: sources[integer(0, sources.length - 1)] }),
   ({ source }) => {
     const result = promptCharsPerToken(source)
-    return (result === 3.5 || result === 4) && (source !== 'core/codemode' || result === 3.5) && (source !== '' || result === 4)
+    return (result === 3.5 || result === 4) && (!(source === 'core/codemode' || source.startsWith('tool/') || source.startsWith('api/')) || result === 3.5) && ((source === 'core/codemode' || source.startsWith('tool/') || source.startsWith('api/')) || result === 4) && (source !== '' || result === 4)
   },
   { numRuns: 5000 },
 )

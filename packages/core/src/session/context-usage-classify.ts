@@ -26,7 +26,8 @@ export const estimateTokens = (chars: number, cpt = 4.0) => {
 
 /**
  * @ensures result === 3.5 || result === 4
- * @ensures implies(source === "core/codemode", result === 3.5)
+ * @ensures implies(source === "core/codemode" || source.startsWith("tool/") || source.startsWith("api/"), result === 3.5)
+ * @ensures implies(source !== "core/codemode" && !source.startsWith("tool/") && !source.startsWith("api/"), result === 4)
  * @ensures implies(source === "", result === 4)
  */
 export const promptCharsPerToken = (source: string) =>
