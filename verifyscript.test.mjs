@@ -41,6 +41,19 @@ const costFailure = findCounterexample(
 if (costFailure) throw new Error(JSON.stringify(costFailure))
 console.log('estimateCost: no counterexample in 5000 generated inputs')
 
+
+const { estimateTokens } = await import('./packages/core/src/session/context-usage-classify.ts')
+const tokenFailure = findCounterexample(
+  (integer) => ({ chars: integer(-10000, 10000), cpt: integer(-10, 10) }),
+  ({ chars, cpt }) => {
+    const result = estimateTokens(chars, cpt)
+    return (chars > 0 || result === 0) && (!(chars > 0 && Number.isFinite(chars) && cpt > 0 && Number.isFinite(cpt)) || result >= 0)
+  },
+  { numRuns: 5000 },
+)
+if (tokenFailure) throw new Error(JSON.stringify(tokenFailure))
+console.log('estimateTokens: no counterexample in 5000 generated inputs')
+
 const { head, tail } = await import('./packages/util/src/text-boundary.ts')
 const texts = ['', 'hello', '😀x', 'a😀', '\ud800', '\udc00']
 const limits = [NaN, -1, -0, 0, 0.5, 1, 2, 3, Infinity]

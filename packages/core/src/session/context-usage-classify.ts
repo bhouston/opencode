@@ -16,6 +16,8 @@ const compact = (s: string, max = 48) => s.replace(/\s+/g, " ").trim().slice(0, 
 
 /**
  * Estimates tokens from chars (4.0 prose default; pass 3.5 for dense code, schemas, or tool I/O).
+ * @ensures implies(chars <= 0, result === 0)
+ * @ensures implies(chars > 0 && Number.isFinite(chars) && cpt > 0 && Number.isFinite(cpt), result >= 0)
  */
 export const estimateTokens = (chars: number, cpt = 4.0) => {
   if (chars > 0) return Math.round(chars / cpt)
