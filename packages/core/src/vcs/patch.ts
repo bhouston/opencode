@@ -28,7 +28,11 @@ export const addPatch = (file: string, content: string) => wholePatch(file, "", 
 
 export const deletePatch = (file: string, content: string) => wholePatch(file, content, "")
 
-/** Count changed lines in a unified diff, ignoring `+++`/`---` file headers. */
+/**
+ * Count changed lines in a unified diff, ignoring `+++`/`---` file headers.
+ * @ensures result.additions >= 0 && result.deletions >= 0
+ * @ensures implies(patch === "", result.additions === 0 && result.deletions === 0)
+ */
 export const countPatch = (patch: string) => {
   let additions = 0
   let deletions = 0

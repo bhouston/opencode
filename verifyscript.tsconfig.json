@@ -1,1 +1,16 @@
-{"compilerOptions":{"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","skipLibCheck":true,"noEmit":true},"include":["packages/core/src/vcs/patch.ts","packages/util/src/patch.ts","packages/ai/src/cost.ts","packages/core/src/usage-limits.ts"]}
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": []
+  },
+  "include": [
+    "packages/core/src/vcs/patch.ts",
+    "packages/util/src/patch.ts",
+    "packages/ai/src/cost.ts",
+    "packages/core/src/usage-limits.ts"
+  ]
+}
