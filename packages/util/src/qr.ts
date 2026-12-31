@@ -1,15 +1,16 @@
+import type { int } from "@verifyscript/core"
 // QR Code encoder (ISO/IEC 18004) for byte-mode text at error correction level L, following the structure of
 // Project Nayuki's QR Code generator (MIT): https://www.nayuki.io/page/qr-code-generator-library
 
 // Error correction codewords per block and block count at level L, for versions 1 to 40.
-const ECC_PER_BLOCK = [
+const ECC_PER_BLOCK: readonly number[] = Object.freeze([
   7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30,
   30, 30, 30, 30, 30, 30, 30, 30, 30, 30,
-]
-const BLOCKS = [
+])
+const BLOCKS: readonly number[] = Object.freeze([
   1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19,
   20, 21, 22, 24, 25,
-]
+])
 
 const MASKS = [
   (x: number, y: number) => (x + y) % 2 === 0,
@@ -290,8 +291,16 @@ function reedSolomonRemainder(data: number[], divisor: number[]) {
 }
 
 // Multiplies in GF(2^8) modulo x^8 + x^4 + x^3 + x^2 + 1.
-function multiply(x: number, y: number) {
+/**
+ * @requires 0 <= x && x <= 255 && 0 <= y && y <= 255
+ * @ensures staysInTheField: 0 <= result && result <= 255
+ */
+function multiply(x: int, y: int): int {
   let z = 0
+  /**
+   * @invariant -1 <= i && i <= 7 && 0 <= z && z <= 255
+   * @decreases i + 1
+   */
   for (let i = 7; i >= 0; i--) {
     z = (z << 1) ^ ((z >>> 7) * 0x11d)
     z ^= ((y >>> i) & 1) * x
@@ -299,14 +308,24 @@ function multiply(x: number, y: number) {
   return z
 }
 
-function rawModules(version: number) {
+/**
+ * @requires 1 <= version && version <= 40
+ * @ensures smallest: implies(version === 1, result === 208)
+ * @ensures largest: implies(version === 40, result === 29648)
+ * @ensures fitsTheSymbol: result > 0 && result < (version * 4 + 17) * (version * 4 + 17)
+ */
+function rawModules(version: int): int {
   const base = (16 * version + 128) * version + 64
   if (version < 2) return base
   const count = Math.floor(version / 7) + 2
   return base - ((25 * count - 10) * count - 55) - (version >= 7 ? 36 : 0)
 }
 
-function dataCapacity(version: number) {
+/**
+ * @requires 1 <= version && version <= 40
+ * @ensures implies(version === 1, result === 19) && implies(version === 40, result === 2956)
+ */
+function dataCapacity(version: int): int {
   return Math.floor(rawModules(version) / 8) - ECC_PER_BLOCK[version - 1] * BLOCKS[version - 1]
 }
 
@@ -318,6 +337,11 @@ function addBorder(modules: boolean[][], border: number) {
   return [...edge, ...modules.map((row) => [...padding, ...row, ...padding]), ...Array.from({ length: border }, blank)]
 }
 
+/**
+ * @ensures noOpeningBracket: !result.includes("<")
+ * @ensures noClosingBracket: !result.includes(">")
+ * @ensures implies(!value.includes("&") && !value.includes('"') && !value.includes("<") && !value.includes(">"), result === value)
+ */
 function escapeAttribute(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
 }

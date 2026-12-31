@@ -1,5 +1,14 @@
-/** Compact elapsed time, e.g. `850ms`, `12.4s`, `3m 5s`, `2h 10m` or `1d 4h`. */
-export function duration(input: number) {
+import type { int } from "@verifyscript/core"
+
+/**
+ * Compact elapsed time, e.g. `850ms`, `12.4s`, `3m 5s`, `2h 10m` or `1d 4h`.
+ * @requires 0 <= input && (input < 59950 || input >= 60000)
+ * @ensures implies(input < 1000, result === String(input) + "ms")
+ * @ensures implies(1000 <= input && input < 60000, result.endsWith("s"))
+ * @ensures implies(3600000 <= input && input < 86400000, result.includes("h ") && result.endsWith("m"))
+ * @ensures implies(input >= 86400000, result.includes("d ") && result.endsWith("h"))
+ */
+export function duration(input: int) {
   if (input < 1000) {
     return `${input}ms`
   }

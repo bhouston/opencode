@@ -1,3 +1,9 @@
+import type { int } from "@verifyscript/core"
+
+/**
+ * @ensures implies(path === undefined || path === "", result === "")
+ * @ensures notLonger: path === undefined || result.length <= path.length
+ */
 export function getFilename(path: string | undefined) {
   if (!path) return ""
   const trimmed = path.replace(/[/\\]+$/, "")
@@ -5,6 +11,10 @@ export function getFilename(path: string | undefined) {
   return trimmed.slice(index + 1)
 }
 
+/**
+ * @ensures implies(path === undefined || path === "", result === "")
+ * @ensures implies(path !== undefined && path !== "", result.endsWith("/"))
+ */
 export function getDirectory(path: string | undefined) {
   if (!path) return ""
   const trimmed = path.replace(/[/\\]+$/, "")
@@ -12,7 +22,11 @@ export function getDirectory(path: string | undefined) {
   return parts.slice(0, parts.length - 1).join("/") + "/"
 }
 
-export function getFilenameTruncated(path: string | undefined, maxLength = 20) {
+/**
+ * @requires maxLength >= 1
+ * @ensures fits: result.length <= maxLength
+ */
+export function getFilenameTruncated(path: string | undefined, maxLength: int = 20) {
   const filename = getFilename(path)
   if (filename.length <= maxLength) return filename
   const lastDot = filename.lastIndexOf(".")
@@ -22,7 +36,13 @@ export function getFilenameTruncated(path: string | undefined, maxLength = 20) {
   return filename.slice(0, available) + "…" + extension
 }
 
-export function truncateMiddle(text: string, maxLength = 20) {
+/**
+ * @ensures implies(maxLength <= 0, result === "")
+ * @ensures shortTextIsKept: implies(maxLength > 0 && text.length <= maxLength, result === text)
+ * @ensures usesTheWholeSpace: implies(maxLength > 0 && text.length > maxLength, result.length === maxLength)
+ * @ensures keepsTheStart: implies(maxLength > 1 && text.length > maxLength, result.charCodeAt(0) === text.charCodeAt(0))
+ */
+export function truncateMiddle(text: string, maxLength: int = 20) {
   if (maxLength <= 0) return ""
   if (text.length <= maxLength) return text
   const available = maxLength - 1
@@ -32,22 +52,42 @@ export function truncateMiddle(text: string, maxLength = 20) {
   return text.slice(0, start) + "…" + text.slice(-end)
 }
 
+/**
+ * @ensures implies(result, value.length === 2 && value.endsWith(":"))
+ * @ensures implies(value === "C:" || value === "z:", result)
+ * @ensures implies(value === "1:" || value === "::" || value === "@:" || value === "[:" || value === "{:", !result)
+ */
 const isDrive = (value: string) => {
   if (value.length !== 2) return false
   const code = value.charCodeAt(0)
   return value[1] === ":" && ((code >= 65 && code <= 90) || (code >= 97 && code <= 122))
 }
 
+/**
+ * @ensures !result.endsWith("/")
+ * @ensures value.startsWith(result)
+ * @ensures implies(!value.endsWith("/"), result === value)
+ */
 const trimTrailingSlashes = (value: string) => {
+  /**
+   * @invariant -1 <= i && i <= value.length - 1
+   * @invariant implies(!value.endsWith("/"), i === value.length - 1)
+   * @decreases i + 1
+   */
   for (let i = value.length - 1; i >= 0; i--) {
     if (value[i] !== "/") return value.slice(0, i + 1)
   }
   return ""
 }
 
-const isWindowsPath = (value: string) => value[1] === ":" || value.startsWith("\\\\")
+/** @ensures implies(value.startsWith("\\\\"), result) && implies(value === "C:\\a", result) && implies(value === "/" || value === "/home/a" || value === "", !result) */
+const isWindowsPath = (value: string) => value.charAt(1) === ":" || value.startsWith("\\\\")
 
-/** A comparable form of a directory path: forward slashes for Windows paths, no trailing slash except on roots. */
+/**
+ * A comparable form of a directory path: forward slashes for Windows paths, no trailing slash except on roots.
+ * @ensures implies(path === "", result === "")
+ * @ensures onlyRootsKeepTheSlash: implies(result.endsWith("/"), result.length === 1 || result.length === 3)
+ */
 export function comparablePath(path: string) {
   const value = isWindowsPath(path) ? path.replaceAll("\\", "/") : path
   const trimmed = trimTrailingSlashes(value)
@@ -56,7 +96,10 @@ export function comparablePath(path: string) {
   return trimmed
 }
 
-/** Like `comparablePath`, plus case-insensitive normalization for Windows drive and UNC paths. */
+/**
+ * Like `comparablePath`, plus case-insensitive normalization for Windows drive and UNC paths.
+ * @ensures implies(path === "", result === "")
+ */
 export function comparablePathKey(path: string) {
   const key = comparablePath(path)
   return /^[a-z]:\//i.test(key) || key.startsWith("//") ? key.toLowerCase() : key
@@ -81,8 +124,10 @@ const WORKSPACE_ID = /^wrk_[A-Za-z0-9_-]+$/
  * its machine and path, as the server's `EnvironmentPath.parse` reads it. A Windows drive (`C:\a`), a URL, `local:` or a
  * relative rest is not one, nor a rest that starts with two slashes or backslashes, a network share or device path the
  * server refuses. `test/fixtures/machine-paths.json` holds the cases every client checks against.
+ * @ensures implies(text === "", result === undefined)
+ * @ensures notADrive: result === undefined || (result.machine.length >= 2 && result.machine !== "local")
  */
-export function parseMachinePath(text: string) {
+export function parseMachinePath(text: string): { machine: string; path: string } | undefined {
   const colon = text.indexOf(":")
   if (colon <= 1) return
   const machine = text.slice(0, colon)
@@ -98,8 +143,10 @@ export function parseMachinePath(text: string) {
   return { machine, path }
 }
 
+/** @ensures implies(text === "", !result) */
 export function isMachinePath(text: string) {
-  return parseMachinePath(text) !== undefined
+  const parsed = parseMachinePath(text)
+  return parsed !== undefined
 }
 
 /** The server URL that reads a machine file, or lists a machine directory, with Windows separators as `/`. */
@@ -133,13 +180,23 @@ export function encodeFilePath(filepath: string): string {
 
 const MAX_LINE_NUMBER = 1_000_000
 
+interface LineRange {
+  start: number
+  end: number
+}
+
 const lineHashPattern = /^#L(\d+)(?:C\d+)?(?:-L?(\d+)(?:C\d+)?)?$/i
 
 const lineHashSuffixPattern = /^(.*?)#L(\d+)(?:C\d+)?(?:-L?(\d+)(?:C\d+)?)?$/i
 
 const lineColonSuffixPattern = /^(.*?):(\d+)(?::\d+)?(?:-(\d+)(?::\d+)?)?:?$/
 
-function toLineRange(first: number, second: number) {
+/**
+ * @ensures result === undefined || result.start <= result.end
+ * @ensures anyOrder: result === undefined || (result.start === first && result.end === second) || (result.start === second && result.end === first)
+ * @ensures (result !== undefined) === (Number.isSafeInteger(first) && Number.isSafeInteger(second) && first >= 1 && second >= 1 && first <= 1000000 && second <= 1000000)
+ */
+function toLineRange(first: number, second: number): LineRange | undefined {
   if (
     !Number.isSafeInteger(first) ||
     !Number.isSafeInteger(second) ||
@@ -158,15 +215,15 @@ function toLineRange(first: number, second: number) {
 }
 
 /**
- * Recognizes a line or line-range URL fragment.
- * @ensures implies(hash === "#L1" || hash === "#L1-L2" || hash === "#L1C2", result)
- * @ensures implies(hash === "" || hash === "#L" || hash === "#Lx", !result)
+ * @ensures implies(result, hash.startsWith("#L") || hash.startsWith("#l"))
+ * @ensures implies(hash === "#L1" || hash === "#L1-L2" || hash === "#L1C2" || hash === "#L1C2-L3C4" || hash === "#L1-2", result)
+ * @ensures implies(hash === "" || hash === "#L" || hash === "#Lx" || hash === "#L1-" || hash === "L1", !result)
  */
 export function isLineRangeHash(hash: string) {
   return lineHashPattern.test(hash)
 }
 
-export function parsePathLineSuffix(input: string) {
+export function parsePathLineSuffix(input: string): { path: string; selection: LineRange | undefined } {
   const hashMatch = input.match(lineHashSuffixPattern)
 
   if (hashMatch) {

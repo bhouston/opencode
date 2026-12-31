@@ -3,17 +3,21 @@ export * as Bom from "./bom.js"
 import { Effect } from "effect"
 import type { FSUtil } from "./fs-util.js"
 
-const code = 0xfeff
-const value = String.fromCharCode(code)
+const value = "\uFEFF"
 
-export function split(text: string) {
+/**
+ * @ensures result.bom === text.startsWith("\uFEFF")
+ * @ensures !result.text.startsWith("\uFEFF") && text.endsWith(result.text)
+ */
+export function split(text: string): { bom: boolean; text: string } {
   const stripped = text.replace(/^\uFEFF+/, "")
   return { bom: stripped.length !== text.length, text: stripped }
 }
 
+/** @ensures result.startsWith("\uFEFF") === bom */
 export function join(text: string, bom: boolean) {
-  const stripped = split(text).text
-  return bom ? value + stripped : stripped
+  const stripped = split(text)
+  return bom ? value + stripped.text : stripped.text
 }
 
 export function has(content: Uint8Array) {

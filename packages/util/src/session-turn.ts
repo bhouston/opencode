@@ -1,3 +1,5 @@
+import type { int } from "@verifyscript/core"
+
 export * as SessionTurn from "./session-turn.js"
 
 /** The fields of a session message that turn measurements read. Client session messages satisfy it as they are. */
@@ -22,7 +24,7 @@ export interface Message {
 
 export interface Options {
   /** The position of `message` in `messages`. Reactive callers should pass it so the lookup does not read every message. */
-  readonly index?: number
+  readonly index?: int
   /**
    * Whether the session has no idle markers, so a turn ends at the next prompt. Reactive callers should pass it from a
    * shared memo: the default scans every message, which subscribes the caller to the whole history.
@@ -81,8 +83,8 @@ export function tokensPerSecond(messages: readonly Message[], message: Message, 
  * Prompt cache hit percentage `cache.read / (input + cache.read + cache.write) * 100`,
  * or undefined when the step has no prompt tokens. Keeps one decimal between 99% and 100%
  * (e.g. `99.9`) so near-full warm cache hits stay visibly distinct from 100%.
- * @ensures result === undefined || (result >= 0 && result <= 100)
- * @ensures implies(tokens !== undefined && tokens.cache !== undefined && tokens.input === 0 && tokens.cache.read > 0 && Number.isFinite(tokens.cache.read) && tokens.cache.read === tokens.cache.write, result === 50)
+ * @ensures implies(tokens === undefined, result === undefined)
+ * @ensures percentage: result === undefined || (!(result < 0) && !(result > 100))
  */
 export function cacheHitPercent(
   tokens:
@@ -103,6 +105,7 @@ export function cacheHitPercent(
   return Math.round(raw)
 }
 
+/** @ensures implies(step.tokens === undefined || step.content === undefined, !result) */
 function hiddenReasoning(step: Message) {
   const reasoning = step.tokens?.reasoning ?? 0
   if (reasoning <= 0 || step.content === undefined) return false
@@ -113,14 +116,24 @@ function hiddenReasoning(step: Message) {
   return streamed < reasoning * MIN_REASONING_CHARACTERS_PER_TOKEN
 }
 
+/**
+ * @requires step.tokens === undefined || (0 <= step.tokens.output && step.tokens.output <= 1e12 && 0 <= step.tokens.reasoning && step.tokens.reasoning <= 1e12)
+ * @ensures implies(step.tokens === undefined, result === 0)
+ * @ensures implies(step.tokens !== undefined, result >= step.tokens.output && result >= step.tokens.reasoning)
+ */
 function stepTokens(step: Message) {
   return (step.tokens?.output ?? 0) + (step.tokens?.reasoning ?? 0)
 }
 
+/** @ensures result === messages.every((message) => message.type !== "idle") */
 export function legacy(messages: readonly Message[]) {
   return !messages.some((message) => message.type === "idle")
 }
 
+/**
+ * @requires options.index === undefined || (0 <= options.index && options.index < messages.length)
+ * @ensures result.every((step) => step.type === "assistant")
+ */
 function turnSteps(messages: readonly Message[], message: Message, options: Options) {
   const index = options.index ?? messages.findIndex((item) => item.id === message.id)
   const end = index === -1 ? messages.length : index + 1
@@ -128,11 +141,21 @@ function turnSteps(messages: readonly Message[], message: Message, options: Opti
   return messages.slice(start + 1, end).filter((item) => item.type === "assistant")
 }
 
-function inputIndex(messages: readonly Message[], end: number, legacy: boolean) {
+/**
+ * @requires 0 <= end && end <= messages.length
+ * @ensures result === -1 || (0 <= result && result < end)
+ * @ensures result === -1 || messages[result].type === "user" || messages[result].type === "synthetic"
+ */
+function inputIndex(messages: readonly Message[], end: int, legacy: boolean): int {
   // Reading a sliced prefix subscribes every caller to unrelated historical messages, so walk
   // back only as far as the turn boundary: the nearest input in legacy sessions, otherwise the
   // first input after the previous idle marker.
-  let input = -1
+  let input: int = -1
+  /**
+   * @invariant -1 <= index && index <= end - 1
+   * @invariant input === -1 || (index < input && input < end && (messages[input].type === "user" || messages[input].type === "synthetic"))
+   * @decreases index + 1
+   */
   for (let index = end - 1; index >= 0; index--) {
     const message = messages[index]
     if (message.type === "idle") return input

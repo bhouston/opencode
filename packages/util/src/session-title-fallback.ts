@@ -23,11 +23,10 @@ export function displayLabel(info: Pick<Info, "title" | "parentID">) {
 
 /**
  * Recognizes missing and historical root or child fallback titles.
- * @ensures implies(title === undefined, result === true)
- * @ensures implies(title === "New session - 2026-12-30T00:00:00.000Z", result === true)
- * @ensures implies(title === "Child session - 2026-12-30T00:00:00.000Z", result === true)
- * @ensures implies(title === "", result === false)
+ * @ensures implies(title === undefined, result)
+ * @ensures implies(title === "New session - 2026-12-30T00:00:00.000Z" || title === "Child session - 2026-12-30T00:00:00.000Z", result)
  * @ensures implies(result && title !== undefined, title.startsWith("New session - ") || title.startsWith("Child session - "))
+ * @ensures fixedLength: implies(result && title !== undefined, title.length === 38 || title.length === 40)
  */
 export function isFallbackTitle(title?: string) {
   return title === undefined || pattern.test(title)

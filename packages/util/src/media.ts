@@ -210,10 +210,9 @@ function mentionPath(mention: string, flavor: typeof path.posix, home?: string) 
   return file
 }
 
-/** Whether a path is a UNC or device path or a protocol-relative URL: one that names another host, which a check would contact. */
 /**
- * Network paths begin with two slash or backslash characters.
- * @ensures result === (file.startsWith("//") || file.startsWith("\\\\") || file.startsWith("/\\") || file.startsWith("\\/"))
+ * Whether a path is a UNC or device path or a protocol-relative URL: one that names another host, which a check would contact.
+ * @ensures result === ((file.startsWith("/") || file.startsWith("\\")) && (file.slice(1).startsWith("/") || file.slice(1).startsWith("\\")))
  */
 export function networkPath(file: string) {
   return /^[\\/]{2}/.test(file)

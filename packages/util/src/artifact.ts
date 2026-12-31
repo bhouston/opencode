@@ -68,6 +68,10 @@ const mimes = new Map([
   ["pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"],
 ])
 
+/**
+ * @ensures implies(path === "", result === "")
+ * @ensures implies(!path.includes("."), result === "")
+ */
 function artifactExtension(path: string) {
   const name = path.split(/[\\/]/).pop() ?? ""
   const index = name.lastIndexOf(".")
@@ -75,10 +79,12 @@ function artifactExtension(path: string) {
   return name.slice(index + 1).toLowerCase()
 }
 
+/** @ensures implies(!path.includes("."), result === undefined) */
 export function artifactMime(path: string) {
   return mimes.get(artifactExtension(path))
 }
 
+/** @ensures implies(!path.includes("."), result === "text") */
 export function artifactKind(path: string): ArtifactKind {
   const mime = artifactMime(path)
   if (!mime) return "text"

@@ -9,6 +9,7 @@ export function base64Decode(value: string) {
   return new TextDecoder().decode(Uint8Array.from(binary, (character) => character.charCodeAt(0)))
 }
 
+/** @ensures (result === undefined) === (content === "") */
 export function checksum(content: string): string | undefined {
   if (!content) return
   let hash = 0x811c9dc5

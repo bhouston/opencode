@@ -29,10 +29,7 @@ export function parseSessionID(text: string): string | undefined {
   return undefined
 }
 
-/**
- * Formats a session ID for insertion into a message.
- * @ensures result === "@session:" + mention.id
- */
+/** @ensures result === "@session:" + mention.id */
 export function serializeSessionMention(mention: SessionMention) {
   return `@session:${mention.id}`
 }

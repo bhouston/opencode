@@ -1,4 +1,4 @@
-export const LOCALES = [
+export const LOCALES = Object.freeze([
   "en",
   "zh",
   "zht",
@@ -17,7 +17,7 @@ export const LOCALES = [
   "br",
   "th",
   "tr",
-] as const
+] as const)
 
 export type Locale = (typeof LOCALES)[number]
 
@@ -67,22 +67,28 @@ const TAG = {
 } satisfies Record<Locale, string>
 
 /**
- * Ensures a pathname starts with a slash without changing an already rooted path.
  * @ensures result.startsWith("/")
- * @ensures implies(pathname.startsWith("/"), result === pathname)
- * @ensures implies(!pathname.startsWith("/"), result === "/" + pathname)
+ * @ensures keepsRootedPath: implies(pathname.startsWith("/"), result === pathname)
+ * @ensures implies(!pathname.startsWith("/"), result.slice(1) === pathname)
  */
 export function fix(pathname: string) {
   if (pathname.startsWith("/")) return pathname
   return `/${pathname}`
 }
 
+/**
+ * @ensures result === null || result === value
+ * @ensures knownLocalesAreKept: implies(value === "en" || value === "zh" || value === "zht" || value === "ko" || value === "de" || value === "es" || value === "fr" || value === "it" || value === "da", result === value)
+ * @ensures otherLocalesAreKept: implies(value === "ja" || value === "pl" || value === "ru" || value === "uk" || value === "ar" || value === "no" || value === "br" || value === "th" || value === "tr", result === value)
+ * @ensures onlyLocales: implies(value === "" || value === "EN" || value === "pt-BR", result === null)
+ */
 export function parseLocale(value: unknown): Locale | null {
   if (typeof value !== "string") return null
   if ((LOCALES as readonly string[]).includes(value)) return value as Locale
   return null
 }
 
+/** @ensures implies(pathname === "" || pathname === "/", result === null) */
 export function fromPathname(pathname: string) {
   return parseLocale(fix(pathname).split("/")[1])
 }
@@ -98,34 +104,35 @@ export function strip(pathname: string) {
 }
 
 /**
- * Returns the human-readable name of a supported locale.
- * @ensures result.length > 0
- * @ensures implies(locale === "en", result === "English")
+ * @ensures neverEmpty: result.length > 0
+ * @ensures implies(locale === "en", result === "English") && implies(locale === "de", result === "Deutsch") && implies(locale === "fr", result === "Français")
+ * @ensures chineseScriptsDiffer: implies(locale === "zh", result === "简体中文") && implies(locale === "zht", result === "繁體中文")
  */
 export function label(locale: Locale) {
   return LABEL[locale]
 }
 
 /**
- * Returns a language tag for a supported locale.
- * @ensures result.length > 0
- * @ensures implies(locale === "en", result === "en")
- * @ensures implies(locale === "zht", result === "zh-Hant")
+ * @ensures implies(locale === "zh", result === "zh-Hans") && implies(locale === "zht", result === "zh-Hant") && implies(locale === "br", result === "pt-BR")
+ * @ensures sameCodeOtherwise: implies(locale !== "zh" && locale !== "zht" && locale !== "br", result === locale)
  */
 export function tag(locale: Locale) {
   return TAG[locale]
 }
 
 /**
- * Arabic is displayed right to left; the other supported locales are left to right.
- * @ensures implies(locale === "ar", result === "rtl")
- * @ensures implies(locale !== "ar", result === "ltr")
+ * @ensures (result === "rtl") === (locale === "ar")
+ * @ensures result === "rtl" || result === "ltr"
  */
 export function dir(locale: Locale) {
   if (locale === "ar") return "rtl"
   return "ltr"
 }
 
+/**
+ * @ensures implies(input === "", result === null)
+ * @ensures chinese: implies(result === "zh" || result === "zht", input.trim().toLowerCase().startsWith("zh"))
+ */
 function match(input: string): Locale | null {
   const value = input.trim().toLowerCase()
   if (!value) return null
@@ -154,16 +161,17 @@ function match(input: string): Locale | null {
   return null
 }
 
+/** @ensures implies(languages.length === 0, result === "en") */
 export function detectFromLanguages(languages: readonly string[]) {
   for (const language of languages) {
     const locale = match(language)
     if (locale) return locale
   }
-  return "en" satisfies Locale
+  return "en"
 }
 
 export function detectFromAcceptLanguage(header: string | null) {
-  if (!header) return "en" satisfies Locale
+  if (!header) return "en"
 
   const items = header
     .split(",")
@@ -189,7 +197,7 @@ export function detectFromAcceptLanguage(header: string | null) {
     if (locale) return locale
   }
 
-  return "en" satisfies Locale
+  return "en"
 }
 
 export function localeFromCookieHeader(header: string | null) {
@@ -205,14 +213,15 @@ export function localeFromCookieHeader(header: string | null) {
   return parseLocale(decodeURIComponent(raw))
 }
 
+/**
+ * @ensures result.startsWith("oc_locale=" + locale + ";")
+ * @ensures result.endsWith("; Path=/; Max-Age=31536000; SameSite=Lax")
+ */
 export function cookie(locale: Locale) {
   return `${LOCALE_COOKIE}=${encodeURIComponent(locale)}; Path=/; Max-Age=31536000; SameSite=Lax`
 }
 
-/**
- * Expires the locale preference cookie.
- * @ensures result === "oc_locale=; Path=/; Max-Age=0; SameSite=Lax"
- */
+/** @ensures result === "oc_locale=; Path=/; Max-Age=0; SameSite=Lax" */
 export function clearCookie() {
   return `${LOCALE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
 }

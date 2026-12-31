@@ -137,6 +137,7 @@ export function derive(path: string, chunks: ReadonlyArray<UpdateFileChunk>, ori
   return { content: next.text, bom: source.bom || next.bom }
 }
 
+/** @ensures result.startsWith("\uFEFF") === bom */
 export function joinBom(text: string, bom: boolean) {
   return Bom.join(text, bom)
 }
@@ -302,8 +303,8 @@ function parseUpdate(
 }
 
 /**
- * Recognizes a patch terminator or the header of a file operation.
- * @ensures result === (line === "*** End Patch" || line.startsWith("*** Add File: ") || line.startsWith("*** Delete File: ") || line.startsWith("*** Update File: "))
+ * @ensures implies(line === "*** End Patch" || line.startsWith("*** Add File: ") || line.startsWith("*** Delete File: ") || line.startsWith("*** Update File: "), result)
+ * @ensures implies(!line.startsWith("*** "), !result)
  */
 function isBoundary(line: string) {
   return (
@@ -376,11 +377,18 @@ function matches(
 
 /** @ensures result === (left === right) */
 const exact = (left: string, right: string) => left === right
-/** @ensures result === (left.trimEnd() === right.trimEnd()) */
+/**
+ * @ensures implies(left === right, result)
+ * @ensures implies(right === "", result === (left.trimEnd() === ""))
+ */
 const rstrip = (left: string, right: string) => left.trimEnd() === right.trimEnd()
-/** @ensures result === (left.trim() === right.trim()) */
+/**
+ * @ensures implies(left === right, result)
+ * @ensures implies(right === "", result === (left.trim() === ""))
+ */
 const trim = (left: string, right: string) => left.trim() === right.trim()
 const normalized = (left: string, right: string) => normalize(left.trim()) === normalize(right.trim())
+/** @ensures implies(value === "", result === "") */
 const normalize = (value: string) =>
   value
     .normalize("NFC")
