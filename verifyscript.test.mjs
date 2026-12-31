@@ -85,6 +85,32 @@ const titleFailure = findCounterexample(
 if (titleFailure) throw new Error(JSON.stringify(titleFailure))
 console.log('isFallbackTitle: no counterexample in 5000 generated inputs')
 
+
+const { cacheHitPercent } = await import('./packages/util/src/session-turn.ts')
+
+const cacheEqualFailure = findCounterexample(
+  (integer) => ({ count: [1, 100, 1e308][integer(0, 2)] }),
+  ({ count }) => {
+    const tokens = { input: 0, cache: { read: count, write: count } }
+    const result = cacheHitPercent(tokens)
+    return !(tokens.input === 0 && tokens.cache.read > 0 && Number.isFinite(tokens.cache.read) && tokens.cache.read === tokens.cache.write) || result === 50
+  },
+  { numRuns: 5000 },
+)
+if (cacheEqualFailure) throw new Error('cacheHitPercent equal counts: ' + JSON.stringify(cacheEqualFailure))
+
+const counts = [0, 1, 100, 1e308, Infinity, NaN]
+const cacheFailure = findCounterexample(
+  (integer) => ({ input: counts[integer(0, counts.length - 1)], read: counts[integer(0, counts.length - 1)], write: counts[integer(0, counts.length - 1)] }),
+  ({ input, read, write }) => {
+    const result = cacheHitPercent({ input, cache: { read, write } })
+    return result === undefined || (result >= 0 && result <= 100)
+  },
+  { numRuns: 5000 },
+)
+if (cacheFailure) throw new Error('cacheHitPercent: ' + JSON.stringify(cacheFailure, (_, value) => typeof value === 'number' && !Number.isFinite(value) ? String(value) : value))
+console.log('cacheHitPercent: no counterexample in 5000 generated inputs')
+
 const { head, tail } = await import('./packages/util/src/text-boundary.ts')
 const texts = ['', 'hello', '😀x', 'a😀', '\ud800', '\udc00']
 const limits = [NaN, -1, -0, 0, 0.5, 1, 2, 3, Infinity]
@@ -101,3 +127,4 @@ for (const clip of [head, tail]) {
   if (failure) throw new Error(`${clip.name}: ${JSON.stringify(failure)}`)
   console.log(`${clip.name}: no counterexample in 5000 generated inputs`)
 }
+

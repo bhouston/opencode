@@ -81,6 +81,8 @@ export function tokensPerSecond(messages: readonly Message[], message: Message, 
  * Prompt cache hit percentage `cache.read / (input + cache.read + cache.write) * 100`,
  * or undefined when the step has no prompt tokens. Keeps one decimal between 99% and 100%
  * (e.g. `99.9`) so near-full warm cache hits stay visibly distinct from 100%.
+ * @ensures result === undefined || (result >= 0 && result <= 100)
+ * @ensures implies(tokens !== undefined && tokens.cache !== undefined && tokens.input === 0 && tokens.cache.read > 0 && Number.isFinite(tokens.cache.read) && tokens.cache.read === tokens.cache.write, result === 50)
  */
 export function cacheHitPercent(
   tokens:
