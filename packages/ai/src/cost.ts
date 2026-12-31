@@ -11,6 +11,7 @@ type Side = "input" | "output"
 /**
  * The USD a call cost by models.dev v2 pricing: matching overrides merge over each side's prices in order, then every
  * matching multiplier scales them. Prices are per million tokens or characters, and per unit otherwise.
+ * @ensures implies(cost.text === undefined && cost.image === undefined && cost.audio === undefined && cost.video === undefined && cost.webSearch === undefined && cost.multipliers === undefined && usage.webSearches === undefined, result === 0)
  */
 export const estimateCost = (cost: Cost, usage: Usage, facts: Facts) => {
   const multipliers = (cost.multipliers ?? []).filter((rule) => matches(rule.when, facts) === true)
