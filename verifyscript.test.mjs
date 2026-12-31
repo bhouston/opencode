@@ -40,3 +40,20 @@ const costFailure = findCounterexample(
 )
 if (costFailure) throw new Error(JSON.stringify(costFailure))
 console.log('estimateCost: no counterexample in 5000 generated inputs')
+
+const { head, tail } = await import('./packages/util/src/text-boundary.ts')
+const texts = ['', 'hello', '😀x', 'a😀', '\ud800', '\udc00']
+const limits = [NaN, -1, -0, 0, 0.5, 1, 2, 3, Infinity]
+for (const clip of [head, tail]) {
+  const failure = findCounterexample(
+    (integer) => ({ text: texts[integer(0, texts.length - 1)], limit: limits[integer(0, limits.length - 1)] }),
+    ({ text, limit }) => {
+      const result = clip(text, limit)
+      return (limit < 0 || Number.isNaN(limit) || result.length <= limit) &&
+        (!(text.length <= limit) || result === text)
+    },
+    { numRuns: 5000 },
+  )
+  if (failure) throw new Error(`${clip.name}: ${JSON.stringify(failure)}`)
+  console.log(`${clip.name}: no counterexample in 5000 generated inputs`)
+}

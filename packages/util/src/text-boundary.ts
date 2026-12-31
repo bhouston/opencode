@@ -7,14 +7,22 @@ export * as TextBoundary from "./text-boundary.js"
  * except at the cut.
  */
 
-/** The first `limit` code units of `text`, without a high surrogate whose pair the limit cut off. */
+/**
+ * The first `limit` code units of `text`, without a high surrogate whose pair the limit cut off.
+ * @ensures implies(limit >= 0, result.length <= limit)
+ * @ensures implies(text.length <= limit, result === text)
+ */
 export function head(text: string, limit: number) {
   if (text.length <= limit) return text
   const code = text.charCodeAt(limit - 1)
   return text.slice(0, code >= 0xd800 && code <= 0xdbff ? limit - 1 : limit)
 }
 
-/** The last `limit` code units of `text`, without a low surrogate whose pair the limit cut off. */
+/**
+ * The last `limit` code units of `text`, without a low surrogate whose pair the limit cut off.
+ * @ensures implies(limit >= 0, result.length <= limit)
+ * @ensures implies(text.length <= limit, result === text)
+ */
 export function tail(text: string, limit: number) {
   if (text.length <= limit) return text
   const start = text.length - limit

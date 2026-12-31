@@ -8,6 +8,7 @@
     "types": []
   },
   "include": [
-    "packages/tui/src/util/usage-limits.ts"
+    "packages/tui/src/util/usage-limits.ts",
+    "packages/util/src/text-boundary.ts"
   ]
 }
