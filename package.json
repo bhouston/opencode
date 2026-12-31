@@ -30,7 +30,8 @@
     "prepare": "husky",
     "random": "echo 'Random script'",
     "sso": "aws sso login --sso-session=opencode --no-browser",
-    "test": "echo 'do not run tests from root' && exit 1"
+    "test": "echo 'do not run tests from root' && exit 1",
+    "verify": "vsc"
   },
   "workspaces": {
     "packages": [
@@ -122,7 +123,8 @@
     "oxlint": "1.93.0",
     "prettier": "3.6.2",
     "semver": "^7.6.0",
-    "turbo": "2.10.2"
+    "turbo": "2.10.2",
+    "verifyscript": "0.0.24"
   },
   "dependencies": {
     "@opencode/plugin": "workspace:*",
