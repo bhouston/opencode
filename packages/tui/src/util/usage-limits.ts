@@ -97,7 +97,11 @@ export function formatDay(at: number) {
   return new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" })
 }
 
-/** A Go usage window as people say it: 5-hour, weekly or monthly. */
+/**
+ * A Go usage window as people say it: 5-hour, weekly or monthly.
+ * @ensures implies(limitName === "5 hour", result === "5-hour")
+ * @ensures implies(limitName !== "5 hour", result === limitName)
+ */
 export function goWindowName(limitName: string | undefined) {
   return limitName === "5 hour" ? "5-hour" : limitName
 }

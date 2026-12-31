@@ -8,9 +8,6 @@
     "types": []
   },
   "include": [
-    "packages/core/src/vcs/patch.ts",
-    "packages/util/src/patch.ts",
-    "packages/ai/src/cost.ts",
-    "packages/core/src/usage-limits.ts"
+    "packages/tui/src/util/usage-limits.ts"
   ]
 }
