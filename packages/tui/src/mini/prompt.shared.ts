@@ -75,10 +75,18 @@ export function isExitCommand(input: string): boolean {
   return text === ":q" || EXIT_COMMANDS.some((name) => text === `/${name}`)
 }
 
+/**
+ * Recognizes the new-session command after trimming and case normalization.
+ * @ensures result === (input.trim().toLowerCase() === "/new")
+ */
 export function isNewCommand(input: string): boolean {
   return input.trim().toLowerCase() === "/new"
 }
 
+/**
+ * Recognizes the compact command after trimming and case normalization.
+ * @ensures result === (input.trim().toLowerCase() === "/compact")
+ */
 export function isCompactCommand(input: string): boolean {
   return input.trim().toLowerCase() === "/compact"
 }

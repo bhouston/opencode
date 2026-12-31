@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": []
+  },
+  "include": [
+    "packages/tui/src/mini/prompt.shared.ts",
+    "packages/ai/src/protocols/utils/image-sizing.ts",
+    "packages/core/src/environment/files.ts"
+  ]
+}

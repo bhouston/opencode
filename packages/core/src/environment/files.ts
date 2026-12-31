@@ -11,6 +11,10 @@ import { Effect, Option, Stream } from "effect"
 
 export { type DirEntry, Failed, type FileError, type FileInfo, FileType, NotFound, WrongKind }
 
+/**
+ * File ranges use nonnegative safe integer offsets and lengths.
+ * @ensures result === (Number.isSafeInteger(range.offset) && range.offset >= 0 && Number.isSafeInteger(range.length) && range.length >= 0)
+ */
 export const isValidReadRange = (range: { readonly offset: number; readonly length: number }) =>
   Number.isSafeInteger(range.offset) && range.offset >= 0 && Number.isSafeInteger(range.length) && range.length >= 0
 

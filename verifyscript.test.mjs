@@ -67,6 +67,21 @@ const limitFailure = findCounterexample(
 if (limitFailure) throw new Error(JSON.stringify(limitFailure))
 console.log('resolvePositiveInteger: no counterexample in 5000 generated inputs')
 
+const { isNewCommand, isCompactCommand } = await import('./packages/tui/src/mini/prompt.shared.ts')
+const { isRequested } = await import('./packages/ai/src/protocols/utils/image-sizing.ts')
+const { isValidReadRange } = await import('./packages/core/src/environment/files.ts')
+const commandValues = ['/new', '/NEW', ' /compact ', '/compact', '/other', '', 'new\n']
+const extraFailure = findCounterexample(
+  (integer) => ({ input: commandValues[integer(0, commandValues.length - 1)], shape: { aspect: [undefined, '', '1:1'][integer(0, 2)], resolution: [undefined, '', '1K'][integer(0, 2)] }, range: { offset: numberValues[integer(1, numberValues.length - 1)], length: numberValues[integer(1, numberValues.length - 1)] } }),
+  ({ input, shape, range }) => isNewCommand(input) === (input.trim().toLowerCase() === '/new') &&
+    isCompactCommand(input) === (input.trim().toLowerCase() === '/compact') &&
+    isRequested(shape) === (shape.aspect !== undefined || shape.resolution !== undefined) &&
+    isValidReadRange(range) === (Number.isSafeInteger(range.offset) && range.offset >= 0 && Number.isSafeInteger(range.length) && range.length >= 0),
+  { numRuns: 5000 },
+)
+if (extraFailure) throw new Error(JSON.stringify(extraFailure))
+console.log('command, image and range contracts: no counterexample in 5000 generated inputs')
+
 const names = [undefined, '', '5 hour', 'weekly', 'monthly', 'other']
 const failure = findCounterexample(
   (integer) => ({ limitName: names[integer(0, names.length - 1)] }),

@@ -23,6 +23,10 @@ export interface Limits {
   readonly maxRatio?: number
 }
 
+/**
+ * A size is requested when either a resolution or aspect is provided.
+ * @ensures result === (shape.aspect !== undefined || shape.resolution !== undefined)
+ */
 export const isRequested = (shape: Shape) => shape.aspect !== undefined || shape.resolution !== undefined
 
 /** `1K` is 1, `2K` is 2, `0.5K` is 0.5; anything else is not a tier. */
