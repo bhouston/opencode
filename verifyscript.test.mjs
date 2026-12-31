@@ -42,7 +42,7 @@ if (costFailure) throw new Error(JSON.stringify(costFailure))
 console.log('estimateCost: no counterexample in 5000 generated inputs')
 
 
-const { estimateTokens } = await import('./packages/core/src/session/context-usage-classify.ts')
+const { estimateTokens, promptCharsPerToken } = await import('./packages/core/src/session/context-usage-classify.ts')
 const tokenFailure = findCounterexample(
   (integer) => ({ chars: integer(-10000, 10000), cpt: integer(-10, 10) }),
   ({ chars, cpt }) => {
@@ -53,6 +53,19 @@ const tokenFailure = findCounterexample(
 )
 if (tokenFailure) throw new Error(JSON.stringify(tokenFailure))
 console.log('estimateTokens: no counterexample in 5000 generated inputs')
+
+
+const sources = ['', 'core/codemode', 'tool/read', 'api/request', 'other']
+const sourceFailure = findCounterexample(
+  (integer) => ({ source: sources[integer(0, sources.length - 1)] }),
+  ({ source }) => {
+    const result = promptCharsPerToken(source)
+    return (result === 3.5 || result === 4) && (source !== 'core/codemode' || result === 3.5) && (source !== '' || result === 4)
+  },
+  { numRuns: 5000 },
+)
+if (sourceFailure) throw new Error(JSON.stringify(sourceFailure))
+console.log('promptCharsPerToken: no counterexample in 5000 generated inputs')
 
 const { head, tail } = await import('./packages/util/src/text-boundary.ts')
 const texts = ['', 'hello', '😀x', 'a😀', '\ud800', '\udc00']
