@@ -33,7 +33,13 @@ export type ModelUsage = {
  */
 export type UsageLevel = "plenty" | "low" | "out" | "reached"
 
-/** OpenCode Console serves the model, so the workspace's limits can apply; OpenCode Go bills its own allowance. */
+/**
+ * OpenCode Console serves the model, so the workspace's limits can apply; OpenCode Go bills its own allowance.
+ * @ensures implies(provider === undefined, result === false)
+ * @ensures implies(provider !== undefined && provider.id === "opencode-go", result === false)
+ * @ensures implies(provider !== undefined && provider.integrationID !== "opencode", result === false)
+ * @ensures implies(provider !== undefined && provider.integrationID === "opencode" && provider.id !== "opencode-go", result === true)
+ */
 export function servedByConsole(provider: LimitedProvider | undefined) {
   return provider?.integrationID === "opencode" && provider.id !== "opencode-go"
 }

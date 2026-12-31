@@ -1,5 +1,5 @@
 import { findCounterexample } from '@verifyscript/core'
-import { goWindowName } from './packages/tui/src/util/usage-limits.ts'
+import { goWindowName, servedByConsole } from './packages/tui/src/util/usage-limits.ts'
 
 const names = [undefined, '', '5 hour', 'weekly', 'monthly', 'other']
 const failure = findCounterexample(
@@ -85,6 +85,22 @@ const titleFailure = findCounterexample(
 if (titleFailure) throw new Error(JSON.stringify(titleFailure))
 console.log('isFallbackTitle: no counterexample in 5000 generated inputs')
 
+
+
+const providers = [undefined, { id: 'opencode-go', integrationID: 'opencode' }, { id: 'other', integrationID: 'opencode' }, { id: 'other' }, { id: 'other', integrationID: 'other' }]
+const servedFailure = findCounterexample(
+  (integer) => ({ provider: providers[integer(0, providers.length - 1)] }),
+  ({ provider }) => {
+    const result = servedByConsole(provider)
+    return (provider !== undefined || result === false) &&
+      (provider === undefined || provider.id !== 'opencode-go' || result === false) &&
+      (provider === undefined || provider.integrationID === 'opencode' || result === false) &&
+      (provider === undefined || provider.integrationID !== 'opencode' || provider.id === 'opencode-go' || result === true)
+  },
+  { numRuns: 5000 },
+)
+if (servedFailure) throw new Error(JSON.stringify(servedFailure))
+console.log('servedByConsole: no counterexample in 5000 generated inputs')
 
 const { cacheHitPercent } = await import('./packages/util/src/session-turn.ts')
 
