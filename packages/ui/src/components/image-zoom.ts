@@ -22,7 +22,11 @@ const MAX_NATURAL_ZOOM = 8
 
 export const FIT_VIEW: ZoomView = { scale: 1, x: 0, y: 0 }
 
-/** The largest fitted-relative scale, given how far the fitted image is shrunk from its natural size. */
+/**
+ * The largest fitted-relative scale, given how far the fitted image is shrunk from its natural size.
+ * @ensures implies(Number.isFinite(fitRatio) && fitRatio > 0, result >= 1)
+ * @ensures implies(fitRatio === 1, result === 8)
+ */
 export function maxScale(fitRatio: number) {
   return Math.max(1, MAX_NATURAL_ZOOM / fitRatio)
 }
@@ -42,7 +46,11 @@ export function panBy(view: ZoomView, delta: ZoomPoint, bounds: ZoomBounds): Zoo
   return clampView({ scale: view.scale, x: view.x + delta.x, y: view.y + delta.y }, bounds)
 }
 
-/** Keeps the zoomed image covering the viewport on each axis it overflows, and centered on each axis it fits. */
+/**
+ * Keeps the zoomed image covering the viewport on each axis it overflows, and centered on each axis it fits.
+ * @ensures implies(Number.isFinite(view.x) && Number.isFinite(bounds.width) && Number.isFinite(bounds.viewportWidth) && view.scale === 1 && bounds.width <= bounds.viewportWidth, result.x === 0)
+ * @ensures implies(Number.isFinite(view.y) && Number.isFinite(bounds.height) && Number.isFinite(bounds.viewportHeight) && view.scale === 1 && bounds.height <= bounds.viewportHeight, result.y === 0)
+ */
 export function clampView(view: ZoomView, bounds: ZoomBounds): ZoomView {
   return {
     scale: view.scale,
@@ -51,7 +59,11 @@ export function clampView(view: ZoomView, bounds: ZoomBounds): ZoomView {
   }
 }
 
-/** The double-click target: 100% for a downscaled image, or twice the fitted size when 100% is barely larger. */
+/**
+ * The double-click target: 100% for a downscaled image, or twice the fitted size when 100% is barely larger.
+ * @ensures implies(Number.isFinite(fitRatio) && fitRatio > 0, result >= 1.5)
+ * @ensures implies(fitRatio === 1, result === 2)
+ */
 export function detailScale(fitRatio: number) {
   const actual = 1 / fitRatio
 
@@ -85,7 +97,13 @@ export function wheelZoomFactor(deltaY: number) {
   return Math.exp(-clamp(deltaY, -30, 30) / 100)
 }
 
-/** The zoom a Cmd/Ctrl shortcut asks for, from the key it is pressed with. */
+/**
+ * The zoom a Cmd/Ctrl shortcut asks for, from the key it is pressed with.
+ * @ensures implies(key === "=" || key === "+", result === "in")
+ * @ensures implies(key === "-" || key === "_", result === "out")
+ * @ensures implies(key === "0", result === "fit")
+ * @ensures implies(key !== "=" && key !== "+" && key !== "-" && key !== "_" && key !== "0", result === undefined)
+ */
 export function zoomShortcut(key: string) {
   if (key === "=" || key === "+") return "in"
 
@@ -103,7 +121,10 @@ export function wheelPixels(event: WheelEvent, delta: number) {
   return delta
 }
 
-/** Keeps one axis of a zoomed image of `size` covering a `viewport` it overflows, and centered in one it fits. */
+/**
+ * Keeps one axis of a zoomed image of `size` covering a `viewport` it overflows, and centered in one it fits.
+ * @ensures implies(Number.isFinite(offset) && Number.isFinite(size) && Number.isFinite(viewport) && size <= viewport, result === 0)
+ */
 export function clampAxis(offset: number, size: number, viewport: number) {
   const limit = Math.max(0, (size - viewport) / 2)
 
@@ -111,6 +132,10 @@ export function clampAxis(offset: number, size: number, viewport: number) {
   return clamp(offset, -limit, limit) + 0
 }
 
+/**
+ * At fitted scale, a centered image has no inset.
+ * @ensures implies(offset === 0 && fitted !== 0 && Number.isFinite(fitted) && scale === 1, result === 0)
+ */
 function edge(offset: number, fitted: number, scale: number) {
   return 0.5 - 0.5 / scale - offset / (scale * fitted)
 }
@@ -119,6 +144,11 @@ function px(value: number) {
   return `${Math.max(0, Math.round(value * 100) / 100)}px`
 }
 
+/**
+ * Constrains a finite value to ordered finite bounds.
+ * @ensures implies(Number.isFinite(value) && Number.isFinite(min) && Number.isFinite(max) && min <= max, result >= min && result <= max)
+ * @ensures implies(Number.isFinite(value) && Number.isFinite(min) && Number.isFinite(max) && min <= value && value <= max, result === value)
+ */
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max)
 }

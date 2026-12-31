@@ -122,7 +122,7 @@ const recordFailure = findCounterexample(
 if (recordFailure) throw new Error(JSON.stringify(recordFailure))
 console.log('record contracts: no counterexample in 5000 generated inputs')
 
-const { formatRef } = await import('./packages/tui/src/util/model.ts')
+const { formatRef, switchLabel } = await import('./packages/tui/src/util/model.ts')
 const refFailure = findCounterexample(
   (integer) => ({ model: { providerID: strings[integer(0, strings.length - 1)], id: strings[integer(0, strings.length - 1)], variant: [undefined, ...strings][integer(0, strings.length)] } }),
   ({ model }) => {
@@ -167,6 +167,56 @@ const labelsFailure = findCounterexample(
 )
 if (labelsFailure) throw new Error(JSON.stringify(labelsFailure))
 console.log('verbosityLabel and blockerStatus: no counterexample in 5000 generated inputs')
+
+const switchFailure = findCounterexample(
+  (integer) => {
+    const model = { providerID: strings[integer(0, strings.length - 1)], id: strings[integer(0, strings.length - 1)], variant: [undefined, ...strings][integer(0, strings.length)] }
+    return { model, previous: integer(0, 1) ? { ...model } : undefined }
+  },
+  ({ model, previous }) => {
+    const result = switchLabel(model, undefined, previous)
+    return (previous === undefined || previous.providerID !== model.providerID || previous.id !== model.id || result === 'Switched variant to ' + (model.variant ?? 'default')) &&
+      (previous !== undefined || model.variant !== undefined || result === 'Switched model to ' + model.providerID + '/' + model.id) &&
+      (previous !== undefined || model.variant === undefined || result === 'Switched model to ' + model.providerID + '/' + model.id + '/' + model.variant)
+  },
+  { numRuns: 5000 },
+)
+if (switchFailure) throw new Error(JSON.stringify(switchFailure))
+console.log('switchLabel: no counterexample in 5000 generated inputs')
+
+const { maxScale, detailScale, zoomShortcut, clampAxis, clampView } = await import('./packages/ui/src/components/image-zoom.ts')
+const ratios = [-Infinity, -1, -0, 0, 0.1, 0.5, 1, 2, 1e308, Infinity, NaN]
+const zoomKeys = ['=', '+', '-', '_', '0', '', 'a']
+const zoomFailure = findCounterexample(
+  (integer) => ({ fitRatio: ratios[integer(0, ratios.length - 1)], key: zoomKeys[integer(0, zoomKeys.length - 1)], offset: integer(-100, 100), size: integer(-100, 100), viewport: integer(-100, 100) }),
+  ({ fitRatio, key, offset, size, viewport }) => {
+    const maximum = maxScale(fitRatio), detail = detailScale(fitRatio), shortcut = zoomShortcut(key), axis = clampAxis(offset, size, viewport)
+    const view = clampView({ scale: 1, x: offset, y: offset }, { width: size, height: size, viewportWidth: viewport, viewportHeight: viewport, maxScale: 8 })
+    return (!(Number.isFinite(fitRatio) && fitRatio > 0) || (maximum >= 1 && detail >= 1.5)) &&
+      (fitRatio !== 1 || (maximum === 8 && detail === 2)) &&
+      (!(key === '=' || key === '+') || shortcut === 'in') && (!(key === '-' || key === '_') || shortcut === 'out') &&
+      (key !== '0' || shortcut === 'fit') && (['=', '+', '-', '_', '0'].includes(key) || shortcut === undefined) &&
+      (size > viewport || (axis === 0 && view.x === 0 && view.y === 0))
+  },
+  { numRuns: 5000 },
+)
+if (zoomFailure) throw new Error(JSON.stringify(zoomFailure))
+console.log('zoom contracts: no counterexample in 5000 generated inputs')
+
+const { initialView, fillZoom, actualZoom, layoutView } = await import('./packages/tui/src/component/media/zoom.ts')
+const terminalZoomFailure = findCounterexample(
+  (integer) => ({ geometry: { source: { width: integer(1, 10000), height: integer(1, 10000) }, stage: { width: integer(1, 10000), height: integer(1, 10000) }, cellAspect: integer(1, 100) }, cellPixels: integer(1, 100), zoom: integer(-50, 50) }),
+  ({ geometry, cellPixels, zoom }) => {
+    const start = initialView(geometry.source), fill = fillZoom(geometry), actual = actualZoom(geometry, cellPixels), layout = layoutView(geometry, { zoom, x: 0, y: 0 })
+    return layout.view.zoom >= 1 && layout.view.zoom <= 32 && start.zoom === 1 && Object.is(start.x, geometry.source.width / 2) && Object.is(start.y, geometry.source.height / 2) &&
+      fill >= 1 && fill <= 32 &&
+      (!(geometry.source.width === 1 && geometry.source.height === 1 && geometry.stage.width === 1 && geometry.stage.height === 1 && geometry.cellAspect === 1) || fill === 1) &&
+      (!(geometry.source.width === 1 && geometry.source.height === 1 && geometry.stage.width === 1 && geometry.stage.height === 1 && geometry.cellAspect === 1 && cellPixels === 1) || actual === 1)
+  },
+  { numRuns: 5000 },
+)
+if (terminalZoomFailure) throw new Error(JSON.stringify(terminalZoomFailure))
+console.log('terminal zoom contracts: no counterexample in 5000 generated inputs')
 
 const names = [undefined, '', '5 hour', 'weekly', 'monthly', 'other']
 const failure = findCounterexample(

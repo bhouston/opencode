@@ -20,6 +20,8 @@
     "packages/tui/src/util/model.ts",
     "packages/util/src/path.ts",
     "packages/tui/src/mini/verbosity.ts",
-    "packages/tui/src/mini/session-data.ts"
+    "packages/tui/src/mini/session-data.ts",
+    "packages/ui/src/components/image-zoom.ts",
+    "packages/tui/src/component/media/zoom.ts"
   ]
 }
