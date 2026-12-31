@@ -10,9 +10,16 @@ export function parse(value: string) {
  */
 export function formatRef(model: { providerID: string; id: string; variant?: string }) {
   const base = `${model.providerID}/${model.id}`
-  return model.variant === undefined ? base : `${base}/${model.variant}`
+  const variant = model.variant
+  return variant === undefined ? base : `${base}/${variant}`
 }
 
+/**
+ * Reports a variant switch when provider and model are unchanged.
+ * @ensures implies(previous !== undefined && previous.providerID === model.providerID && previous.id === model.id, result === "Switched variant to " + (model.variant ?? "default"))
+ * @ensures implies(previous === undefined && models === undefined && model.variant === undefined, result === "Switched model to " + model.providerID + "/" + model.id)
+ * @ensures implies(previous === undefined && models === undefined && model.variant !== undefined, result === "Switched model to " + model.providerID + "/" + model.id + "/" + model.variant)
+ */
 export function switchLabel(
   model: { providerID: string; id: string; variant?: string },
   models?: readonly { providerID: string; id: string; name: string }[],
