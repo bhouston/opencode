@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core"
 import { orthogonalPathPoints, translateDiagramBounds, type DiagramPoint } from "../core/geometry.js"
 import { SpatialIndex, spatialPathClaim, spatialRectClaim } from "../core/spatial.js"
 import { diagramTextWidth, measureDiagramTextBox, splitDiagramLines } from "../core/text.js"
@@ -29,12 +30,12 @@ const MAX_STRICT_NOTE_PLACEMENTS = 24
 
 export interface StateDiagramBoxBounds {
   id: string
-  left: number
-  top: number
-  width: number
-  height: number
-  centerX: number
-  centerY: number
+  left: int
+  top: int
+  width: int
+  height: int
+  centerX: int
+  centerY: int
 }
 
 export interface StateDiagramLayout {
@@ -251,13 +252,19 @@ function addCompositeBounds(diagram: StateDiagram, layout: StateDiagramLayout): 
   for (const composite of diagram.composites) addComposite(composite)
 }
 
+/**
+ * @requires Math.abs(left) <= 1000000 && Math.abs(top) <= 1000000 && 1 <= width && width <= 1000000 && 1 <= height && height <= 1000000 && 0 <= padding && padding <= 1000
+ * @requires Math.abs(bound.left) <= 1000000 && Math.abs(bound.top) <= 1000000 && 1 <= bound.width && bound.width <= 1000000 && 1 <= bound.height && bound.height <= 1000000
+ * @ensures sameCorner: implies(left === bound.left && top === bound.top, result)
+ * @ensures farApart: implies(left >= bound.left + bound.width + padding || left + width + padding <= bound.left || top >= bound.top + bound.height + padding || top + height + padding <= bound.top, !result)
+ */
 function intersects(
-  left: number,
-  top: number,
-  width: number,
-  height: number,
+  left: int,
+  top: int,
+  width: int,
+  height: int,
   bound: StateDiagramBoxBounds,
-  padding = 1,
+  padding: int = 1,
 ): boolean {
   return (
     left < bound.left + bound.width + padding &&
@@ -267,12 +274,17 @@ function intersects(
   )
 }
 
+/**
+ * @requires Math.abs(left) <= 1000000 && Math.abs(top) <= 1000000 && 1 <= size.width && size.width <= 1000000 && 1 <= size.height && size.height <= 1000000
+ * @ensures keepsTheBox: result.left === left && result.top === top && result.width === size.width && result.height === size.height
+ * @ensures centerIsInside: left <= result.centerX && result.centerX < left + size.width && top <= result.centerY && result.centerY < top + size.height
+ */
 function createNoteBound(
   note: StateDiagramNote,
-  index: number,
-  left: number,
-  top: number,
-  size: { width: number; height: number; lines: string[] },
+  index: int,
+  left: int,
+  top: int,
+  size: { width: int; height: int; lines: string[] },
 ): StateDiagramNoteBounds {
   return {
     id: `${note.target}-note-${index}`,

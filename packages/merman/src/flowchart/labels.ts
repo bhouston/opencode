@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core"
 import {
   clampPoint,
   centeredSpanStart,
@@ -22,10 +23,11 @@ const LABEL_TERMINAL_CLEARANCE = 1
 export interface FlowchartEdgeLabelLayout {
   lines: string[]
   point: FlowchartPoint
-  width: number
-  height: number
+  width: int
+  height: int
 }
 
+/** @ensures result === " " + label + " " */
 export function flowchartLabelText(label: string): string {
   return padDiagramLabelLine(label)
 }
@@ -34,15 +36,27 @@ export function flowchartLabelWidth(label: string, measure: (text: string) => nu
   return measureDiagramLabelWidth(label, measure)
 }
 
-function minimumInlineLabelLength(labelWidth: number): number {
+/**
+ * @requires 0 <= labelWidth && labelWidth <= 1000000
+ * @ensures roomOnBothSides: result - labelWidth === 3
+ */
+function minimumInlineLabelLength(labelWidth: int): int {
   return labelWidth + LABEL_LINE_CLEARANCE * 2 - 1
 }
 
-export function flowchartHorizontalLabelRankGap(labelWidth: number): number {
+/**
+ * @requires 0 <= labelWidth && labelWidth <= 1000000
+ * @ensures result - labelWidth === 7
+ */
+export function flowchartHorizontalLabelRankGap(labelWidth: int): int {
   return minimumInlineLabelLength(labelWidth) + LABEL_BUS_CLEARANCE + 1
 }
 
-export function flowchartVerticalBranchLabelGap(labelWidth: number): number {
+/**
+ * @requires 0 <= labelWidth && labelWidth <= 1000000
+ * @ensures result - labelWidth === 8
+ */
+export function flowchartVerticalBranchLabelGap(labelWidth: int): int {
   return minimumInlineLabelLength(labelWidth) + LABEL_BUS_CLEARANCE + LABEL_NODE_CLEARANCE
 }
 

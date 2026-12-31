@@ -24,6 +24,11 @@ function centeredStart(center: number, text: string): number {
   return center - Math.floor(diagramTextWidth(text) / 2)
 }
 
+/**
+ * @ensures oneCell: result.length === 1
+ * @ensures implies(head === "cross", result === "✕") && implies(head === "open", result === (direction === 1 ? ">" : "<"))
+ * @ensures implies(head === "async", result === (direction === 1 ? ")" : "(")) && implies(head === undefined, result === (direction === 1 ? "►" : "◄"))
+ */
 function arrowHeadChar(head: SequenceArrowHead | undefined, direction: 1 | -1): string {
   switch (head) {
     case "open":

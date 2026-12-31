@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core"
 import type { DiagramAxis, DiagramBounds, DiagramDirection, DiagramPoint } from "../core/geometry.js"
 
 export type FlowchartDirection = "TB" | "TD" | "BT" | "LR" | "RL"
@@ -36,8 +37,8 @@ export interface FlowchartDiagram {
 }
 
 export interface FlowchartNodeSize {
-  width: number
-  height: number
+  width: int
+  height: int
   lines: string[]
 }
 

@@ -48,6 +48,10 @@ export const DIAGRAM_DIAMOND_CHARS = {
   horizontal: "─",
 } as const satisfies DiagramDiamondCharacters
 
+/**
+ * @ensures result.topLeft === chars.topLeft && result.topRight === chars.topRight && result.bottomLeft === chars.bottomLeft && result.bottomRight === chars.bottomRight
+ * @ensures joinsTurnTheOtherWay: result.upperLeftJoin === chars.bottomRight && result.upperRightJoin === chars.bottomLeft && result.lowerLeftJoin === chars.topRight && result.lowerRightJoin === chars.topLeft
+ */
 export function diagramDiamondCharactersFromBorder(chars: BorderCharacters): DiagramDiamondCharacters {
   return {
     topLeft: chars.topLeft,
@@ -67,6 +71,10 @@ export function diagramDiamondCharactersFromBorder(chars: BorderCharacters): Dia
   }
 }
 
+/**
+ * @ensures implies(char === "─" || char === "━", result !== undefined && result.length === 2)
+ * @ensures implies(char === " " || char === "a", result === undefined)
+ */
 function lineDirections(char: string): readonly DiagramDirection[] | undefined {
   switch (char) {
     case "─":
@@ -176,6 +184,13 @@ export function mergeDiagramLineGlyph(
   )
 }
 
+/**
+ * @ensures oneCell: result.length === 1
+ * @ensures implies(style === "filled" && direction === "right", result === "▶") && implies(style === "filled" && direction === "left", result === "◀")
+ * @ensures implies(style === "filled" && direction === "up", result === "▲") && implies(style === "filled" && direction === "down", result === "▼")
+ * @ensures implies(style === "line" && direction === "right", result === "→") && implies(style === "line" && direction === "left", result === "←")
+ * @ensures implies(style === "line" && direction === "up", result === "↑") && implies(style === "line" && direction === "down", result === "↓")
+ */
 export function diagramArrowHead(direction: DiagramDirection, style: DiagramArrowHeadStyle = "filled"): string {
   if (style === "line") {
     if (direction === "right") return "→"
@@ -190,6 +205,7 @@ export function diagramArrowHead(direction: DiagramDirection, style: DiagramArro
   return "▼"
 }
 
+/** @ensures oneCell: result.length === 1 */
 export function diagramArrowHeadBetween(
   from: DiagramPoint,
   to: DiagramPoint,

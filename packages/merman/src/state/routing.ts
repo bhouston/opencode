@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core"
 import { BorderChars } from "@opentui/core"
 import { diagramLineGlyph } from "../core/drawing.js"
 import { orthogonalPathPoints, type DiagramDirection } from "../core/geometry.js"
@@ -90,10 +91,15 @@ export function measureStateTransitionLabel(label: string): { lines: string[]; w
   return { lines, width: Math.max(...lines.map(diagramTextWidth)), height: lines.length }
 }
 
+/**
+ * @ensures implies(diagram.transitions.length === 0, !result)
+ * @ensures result === diagram.transitions.some((other) => transition.from === other.to && transition.to === other.from)
+ */
 export function hasReverseTransition(diagram: StateDiagram, transition: StateDiagramTransition): boolean {
   return diagram.transitions.some((other) => other.from === transition.to && other.to === transition.from)
 }
 
+/** @ensures againstTheFlow: result === (diagram.direction === "RL" ? to.centerX > from.centerX : to.centerX < from.centerX) */
 export function isStateHorizontalFeedback(
   diagram: Pick<StateDiagram, "direction">,
   from: BoxBounds,
@@ -121,6 +127,10 @@ interface FeedbackInterval {
   side?: "bottom" | "top"
 }
 
+/**
+ * @requires left.left <= left.right && right.left <= right.right
+ * @ensures result === (Math.max(left.left, right.left) <= Math.min(left.right, right.right))
+ */
 function feedbackIntervalsOverlap(
   left: { left: number; right: number },
   right: { left: number; right: number },
@@ -128,6 +138,11 @@ function feedbackIntervalsOverlap(
   return left.left <= right.right && right.left <= left.right
 }
 
+/**
+ * @requires left.left <= left.right && right.left <= right.right
+ * @ensures partlyOverlap: implies(result, left.left <= right.right && right.left <= left.right)
+ * @ensures notNested: implies(left.left <= right.left && right.right <= left.right, !result) && implies(right.left <= left.left && left.right <= right.right, !result)
+ */
 function feedbackIntervalsCross(
   left: { left: number; right: number },
   right: { left: number; right: number },
@@ -238,6 +253,11 @@ function verticalCorridorCrossesUnrelatedState(
   })
 }
 
+/**
+ * @requires Math.abs(from.top) <= 1000000 && Math.abs(to.top) <= 1000000 && 1 <= from.height && from.height <= 1000000 && 1 <= to.height && to.height <= 1000000
+ * @ensures roomBelow: implies(from.centerY < to.centerY, result === (from.top + from.height < to.top))
+ * @ensures roomAbove: implies(from.centerY >= to.centerY, result === (to.top + to.height < from.top))
+ */
 function hasVerticalCorridor(from: BoxBounds, to: BoxBounds): boolean {
   if (from.centerY < to.centerY) return from.top + from.height <= to.top - 1
   return from.top - 1 >= to.top + to.height
@@ -688,11 +708,19 @@ function addSelfTransition(builder: StateTransitionRenderBuilder): void {
   if (transition.label) addLabel(builder, targetX + 2, lane === 0 ? bottomY + 1 : railY - 1, transition.label)
 }
 
-function outsideBottomY(bounds: BoxBounds): number {
+/**
+ * @requires Math.abs(bounds.top) <= 1000000 && 1 <= bounds.height && bounds.height <= 1000000
+ * @ensures result > bounds.top && result - bounds.height === bounds.top
+ */
+function outsideBottomY(bounds: BoxBounds): int {
   return bounds.top + bounds.height
 }
 
-function outsideTopY(bounds: BoxBounds): number {
+/**
+ * @requires Math.abs(bounds.top) <= 1000000
+ * @ensures result < bounds.top && result + 1 === bounds.top
+ */
+function outsideTopY(bounds: BoxBounds): int {
   return bounds.top - 1
 }
 
@@ -825,7 +853,13 @@ function addSideParallelTransition(builder: StateTransitionRenderBuilder): void 
   }
 }
 
-function innerConnectorX(bounds: BoxBounds, preferredX: number): number {
+/**
+ * @requires Math.abs(bounds.left) <= 1000000 && 1 <= bounds.width && bounds.width <= 1000000 && Math.abs(preferredX) <= 1000000000
+ * @requires bounds.left <= bounds.centerX && bounds.centerX < bounds.left + bounds.width
+ * @ensures insideTheBox: bounds.left <= result && result < bounds.left + bounds.width
+ * @ensures awayFromTheCorners: implies(bounds.width > 2, bounds.left < result && result < bounds.left + bounds.width - 1)
+ */
+function innerConnectorX(bounds: BoxBounds, preferredX: int): int {
   if (bounds.width <= 2) return bounds.centerX
   return Math.max(bounds.left + 1, Math.min(bounds.left + bounds.width - 2, preferredX))
 }
@@ -956,6 +990,11 @@ function createStateTransitionRenderPlan(route: StateTransitionRoutePlan): State
   return builder
 }
 
+/**
+ * @requires Math.abs(bounds.left) <= 1000000 && Math.abs(bounds.top) <= 1000000 && 1 <= bounds.width && bounds.width <= 1000000 && 1 <= bounds.height && bounds.height <= 1000000
+ * @ensures implies(result, point[0] >= bounds.left && point[1] >= bounds.top)
+ * @ensures corner: implies(point[0] === bounds.left && point[1] === bounds.top, result) && implies(point[0] === bounds.left + bounds.width || point[1] === bounds.top + bounds.height, !result)
+ */
 function pointIsInsideBounds(point: StateTransitionPathPoint, bounds: BoxBounds): boolean {
   return (
     point[0] >= bounds.left &&
@@ -1478,6 +1517,10 @@ function transitionObstacles(
   )
 }
 
+/**
+ * @requires Number.isSafeInteger(from[0]) && Number.isSafeInteger(from[1]) && Number.isSafeInteger(to[0]) && Number.isSafeInteger(to[1]) && Math.abs(from[0]) <= 1000000 && Math.abs(from[1]) <= 1000000 && Math.abs(to[0]) <= 1000000 && Math.abs(to[1]) <= 1000000
+ * @ensures straightLines: implies(from[1] === to[1] && to[0] !== from[0], result === (to[0] > from[0] ? "right" : "left")) && implies(from[0] === to[0] && to[1] !== from[1], result === (to[1] > from[1] ? "down" : "up"))
+ */
 function connectionDirection(from: StateTransitionPathPoint, to: StateTransitionPathPoint): DiagramDirection {
   const deltaX = to[0] - from[0]
   const deltaY = to[1] - from[1]

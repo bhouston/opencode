@@ -5,6 +5,7 @@ import type { GitGraphBranch, GitGraphCommit, GitGraphCommitType, GitGraphDiagra
 const HEADER_RE = /^gitGraph(?:\s+(LR|TB|BT))?\s*:?$/i
 const ACCESSIBILITY_RE = /^acc(?:Title|Descr)(?::|\s|$)/i
 
+/** @ensures implies(result, content.length >= 8) */
 export function isMermaidGitGraphDiagram(content: string): boolean {
   return HEADER_RE.test(firstMeaningfulMermaidLine(content) ?? "")
 }
@@ -201,8 +202,16 @@ function orderBranches(branches: GitGraphBranch[]): GitGraphBranch[] {
   return [main, ...unordered.map(({ branch }) => branch), ...ordered.map(({ branch }) => branch)]
 }
 
+/**
+ * @ensures result.length <= value.length
+ * @ensures implies(!value.includes("%"), result === value.trim())
+ */
 function stripComment(value: string): string {
   let quote: '"' | "'" | undefined
+  /**
+   * @invariant 0 <= index
+   * @decreases value.length - index
+   */
   for (let index = 0; index < value.length - 1; index += 1) {
     const char = value[index]
     if ((char === '"' || char === "'") && (quote === undefined || quote === char)) {

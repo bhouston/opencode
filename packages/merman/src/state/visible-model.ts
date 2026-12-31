@@ -6,6 +6,7 @@ export interface StateVisibleDiagram extends Omit<StateDiagram, "transitions"> {
   transitions: StateVisibleTransition[]
 }
 
+/** @ensures result === (state !== undefined && state.parentId !== undefined && state.parentId !== "" && (state.kind === "start" || state.kind === "end")) */
 export function isHiddenCompositeMarker(state: StateDiagramState | undefined): boolean {
   return Boolean(state?.parentId && (state.kind === "start" || state.kind === "end"))
 }

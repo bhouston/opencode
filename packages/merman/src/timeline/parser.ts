@@ -7,6 +7,7 @@ const TITLE_RE = /^title(?:\s+(.+))?$/i
 const SECTION_RE = /^section(?:\s+(.+))?$/i
 const ACCESSIBILITY_RE = /^acc(?:Title|Descr)(?::|\s|$)/i
 
+/** @ensures implies(result, content.length >= 8) */
 export function isMermaidTimelineDiagram(content: string): boolean {
   return HEADER_RE.test(firstMeaningfulMermaidLine(content) ?? "")
 }
@@ -109,6 +110,11 @@ function splitEventFields(value: string): string[] {
   return fields
 }
 
+/**
+ * @ensures result.length <= value.length
+ * @ensures implies(value.startsWith("%%"), result === "")
+ * @ensures implies(!value.includes("%%"), result === value.trim())
+ */
 function stripTimelineComment(value: string): string {
   const comment = value.indexOf("%%")
   return (comment < 0 ? value : value.slice(0, comment)).trim()

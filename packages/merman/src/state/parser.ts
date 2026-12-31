@@ -11,7 +11,7 @@ import type {
   StateDiagramTransition,
 } from "./types.js"
 
-const DEFAULT_DIRECTION = "LR" satisfies StateDiagramDirection
+const DEFAULT_DIRECTION = "LR"
 const STATE_RE = /^state\s+"([^"]+)"\s+as\s+(\S+)$/i
 const COMPOSITE_STATE_RE = /^state\s+(?:"([^"]+)"\s+as\s+)?(\S+)\s*\{$/i
 const CHOICE_STATE_RE = /^state\s+(\S+)\s+<<choice>>$/i
@@ -21,12 +21,17 @@ const NOTE_INLINE_RE = /^note\s+(left|right)\s+of\s+(\S+)\s*:\s*(.*)$/i
 const NOTE_START_RE = /^note\s+(left|right)\s+of\s+(\S+)\s*$/i
 const NOTE_END_RE = /^end\s+note$/i
 
+/**
+ * @ensures implies(value === undefined, result === "LR")
+ * @ensures implies(value === "TB" || value === "BT" || value === "RL" || value === "TD" || value === "LR", result === value)
+ */
 function normalizeDirection(value?: string): StateDiagramDirection {
   const upper = value?.toUpperCase()
   if (upper === "TB" || upper === "TD" || upper === "BT" || upper === "LR" || upper === "RL") return upper
   return DEFAULT_DIRECTION
 }
 
+/** @ensures implies(line === "stateDiagram-v2" || line === "stateDiagram", result) && implies(line === "", !result) */
 function isMermaidHeader(line: string): boolean {
   return line.toLowerCase() === "statediagram-v2" || line.toLowerCase() === "statediagram"
 }
@@ -74,6 +79,7 @@ function resolveCompositeTransitions(
   }))
 }
 
+/** @ensures implies(content === "", !result) */
 export function isMermaidStateDiagram(content: string): boolean {
   return isMermaidHeader(firstMeaningfulMermaidLine(content) ?? "")
 }

@@ -8,6 +8,7 @@ const SECTION_RE = /^section(?:\s+(.+))?$/i
 const ACCESSIBILITY_RE = /^acc(?:Title|Descr)(?::|\s|$)/i
 const TASK_STATES = new Set(["active", "done", "crit", "milestone", "vert"])
 
+/** @ensures implies(result, content.length >= 5) */
 export function isMermaidGanttDiagram(content: string): boolean {
   return HEADER_RE.test(firstMeaningfulMermaidLine(content) ?? "")
 }
@@ -143,6 +144,11 @@ function parseDate(value: string, format: string, lineNumber: number, sourceLine
   throw syntaxError(lineNumber, sourceLine, `Unsupported date "${value}" for dateFormat ${format}`)
 }
 
+/**
+ * @ensures implies(flags.has("milestone"), result === "milestone")
+ * @ensures implies(flags.has("crit") && !flags.has("milestone"), result === "critical")
+ * @ensures implies(!flags.has("milestone") && !flags.has("crit") && !flags.has("done") && !flags.has("active"), result === "task")
+ */
 function taskState(flags: Set<string>): GanttTaskState {
   if (flags.has("milestone")) return "milestone"
   if (flags.has("crit")) return "critical"
@@ -151,6 +157,11 @@ function taskState(flags: Set<string>): GanttTaskState {
   return "task"
 }
 
+/**
+ * @ensures result.length <= value.length
+ * @ensures implies(value.startsWith("%%"), result === "")
+ * @ensures implies(!value.includes("%%"), result === value.trim())
+ */
 function stripComment(value: string): string {
   const comment = value.indexOf("%%")
   return (comment < 0 ? value : value.slice(0, comment)).trim()

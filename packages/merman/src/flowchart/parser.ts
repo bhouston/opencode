@@ -13,7 +13,7 @@ import {
   stripMermaidQuotes as stripQuotes,
 } from "../core/mermaid.js"
 
-const DEFAULT_DIRECTION = "TD" satisfies FlowchartDirection
+const DEFAULT_DIRECTION = "TD"
 const FLOWCHART_HEADER_RE = /^(flowchart|graph)(?:\s+(TB|TD|BT|LR|RL))?$/i
 const ID_RE = "[A-Za-z_][A-Za-z0-9_.-]*"
 const SUBGRAPH_RE = /^subgraph\s+(.+)$/i
@@ -33,6 +33,10 @@ const MAX_FLOWCHART_LINE_LENGTH = 10_000
 const EDGE_OPERATOR_RE =
   /(-\.(?!->)(.+?)\.(?:->|-))|(?<![-=.])(--|==|-\.)(?![-.=>])\s*(.+?)\s*(-->|==>|\.->|-\.->|\.-)|(<-->|-->|==>|-\.->|---|~~~)\s*(?:\|([^|]*)\|\s*)?/dg
 
+/**
+ * @ensures implies(value === undefined, result === "TD")
+ * @ensures implies(value === "TB" || value === "BT" || value === "RL" || value === "TD" || value === "LR", result === value)
+ */
 function normalizeDirection(value?: string): FlowchartDirection {
   const upper = value?.toUpperCase()
   if (upper === "TB" || upper === "TD" || upper === "BT" || upper === "LR" || upper === "RL") return upper
@@ -95,6 +99,7 @@ function isSupportedNodeToken(token: string): boolean {
   )
 }
 
+/** @ensures implies(token === "", !result) && implies(token === "A[x]" || token === "A(x)" || token === "A{x}", result) && implies(token === "A", !result) */
 function hasExplicitNodeShape(token: string): boolean {
   return EXPLICIT_NODE_SHAPE_RE.test(token.trim())
 }
@@ -161,6 +166,10 @@ function splitNodeGroup(token: string): string[] {
   return groups
 }
 
+/**
+ * @ensures (result === "thick") === arrows.some((arrow) => arrow.includes("=="))
+ * @ensures implies(result === undefined, arrows.every((arrow) => !arrow.includes(".")))
+ */
 function edgeStyleFromArrow(...arrows: string[]): FlowchartEdgeStyle | undefined {
   if (arrows.some((arrow) => arrow.includes("=="))) return "thick"
   if (arrows.some((arrow) => arrow.includes("."))) return "dashed"
@@ -329,6 +338,7 @@ function resolveSubgraphEndpoints(
   }
 }
 
+/** @ensures implies(result, content.length >= 5) */
 export function isMermaidFlowchartDiagram(content: string): boolean {
   return FLOWCHART_HEADER_RE.test(firstMeaningfulMermaidLine(content) ?? "")
 }

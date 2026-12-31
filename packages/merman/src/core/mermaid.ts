@@ -16,6 +16,11 @@ export function* meaningfulNumberedMermaidLines(content: string): Generator<Numb
   }
 }
 
+/**
+ * @ensures result === undefined || (result.length > 0 && !result.startsWith("%%"))
+ * @ensures implies(content === "", result === undefined)
+ * @ensures notLonger: result === undefined || result.length <= content.length
+ */
 export function firstMeaningfulMermaidLine(content: string): string | undefined {
   for (const rawLine of content.split(/\r?\n/)) {
     const line = rawLine.trim()
@@ -24,6 +29,10 @@ export function firstMeaningfulMermaidLine(content: string): string | undefined 
   return undefined
 }
 
+/**
+ * @ensures plainText: implies(!value.includes("&") && !value.includes('"') && !value.includes("'"), result === value.trim())
+ * @ensures implies(value === '"a b"' || value === "'a b'", result === "a b")
+ */
 export function stripMermaidQuotes(value: string): string {
   const trimmed = value.trim()
   if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
@@ -32,6 +41,7 @@ export function stripMermaidQuotes(value: string): string {
   return decodeMermaidText(trimmed)
 }
 
+/** @ensures implies(!value.includes("&"), result === value) */
 export function decodeMermaidText(value: string): string {
   return decodeHTMLStrict(value)
 }

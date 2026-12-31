@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core"
 import { diagramTextWidth } from "../core/text.js"
 import { normalizeSequenceMinParticipantGap } from "./options.js"
 import type {
@@ -116,6 +117,7 @@ interface ActiveFragmentFrame {
   boundaryY: number
 }
 
+/** @ensures Number.isSafeInteger(result) && result >= 0 */
 function visualLength(value: string): number {
   return diagramTextWidth(value)
 }
@@ -132,6 +134,11 @@ function noteLabelLines(label: string): string[] {
   return lines.map((line) => `${padding}${line}${" ".repeat(width - visualLength(line))}${padding}`)
 }
 
+/**
+ * @requires message.number === undefined || Number.isSafeInteger(message.number)
+ * @ensures implies(message.number === undefined, result === message.label)
+ * @ensures implies(message.number !== undefined, result.endsWith(". " + message.label))
+ */
 function messageLabelText(message: SequenceMessage): string {
   return message.number === undefined ? message.label : `${message.number}. ${message.label}`
 }
@@ -141,6 +148,11 @@ function participantHeaderWidth(label: string, compact: boolean): number {
   return compact ? width : Math.max(3, width)
 }
 
+/**
+ * @ensures implies(fragment.kind === "end", result === "")
+ * @ensures implies(fragment.kind === "loop", result === " ↻ loop: " + fragment.label + " ")
+ * @ensures implies(fragment.kind === "alt", result === " alt: " + fragment.label + " ") && implies(fragment.kind === "else", result === " else: " + fragment.label + " ")
+ */
 function fragmentLabelText(fragment: SequenceFragment): string {
   if (fragment.kind === "end") return ""
   const prefix = fragment.kind === "loop" ? "↻ loop" : fragment.kind
@@ -167,8 +179,13 @@ function selfMessageLoopWidth(message: SequenceMessage): number {
   return selfMessageLoopWidthForLines(messageLabelLines(messageLabelText(message)))
 }
 
-function arrowHeadX(toX: number, direction: 1 | -1, head: SequenceMessage["head"]): number {
-  return head === undefined ? toX : toX - direction
+/**
+ * @requires Math.abs(toX) <= 1000000
+ * @ensures implies(head === undefined, result === toX)
+ * @ensures implies(head !== undefined && direction === 1, result === toX - 1) && implies(head !== undefined && direction === -1, result === toX + 1)
+ */
+function arrowHeadX(toX: int, direction: 1 | -1, head: SequenceMessage["head"]): int {
+  return head === undefined ? toX : direction === 1 ? toX - 1 : toX + 1
 }
 
 function inlineMessageLabel(
@@ -205,10 +222,12 @@ function createParticipantIndexMap(diagram: SequenceDiagram): Map<string, number
   return new Map(diagram.participants.map((participant, index) => [participant.id, index]))
 }
 
+/** @ensures result.every((index) => index >= 0) && result.length <= participantIds.length */
 function getParticipantIndexes(participantIndexes: Map<string, number>, participantIds: string[]): number[] {
   return participantIds.map((id) => participantIndexes.get(id) ?? -1).filter((index) => index >= 0)
 }
 
+/** @ensures implies(group.label === "", result === "") && implies(group.label !== "", result === " " + group.label + " ") */
 function groupLabelText(group: SequenceParticipantGroup): string {
   return group.label ? ` ${group.label} ` : ""
 }
@@ -261,6 +280,10 @@ function getStepContentBounds(
   return { leftX, rightX: leftX + width - 1 }
 }
 
+/**
+ * @ensures implies(indexes.length === 0, !result)
+ * @ensures implies(result, indexes.every((index) => index >= range.startIndex && index <= range.endIndex))
+ */
 function rangeContainsIndexes(range: SequenceGroupRange, indexes: readonly number[]): boolean {
   return indexes.length > 0 && indexes.every((index) => index >= range.startIndex && index <= range.endIndex)
 }
@@ -300,6 +323,11 @@ function resolveGroupBounds(
   })
 }
 
+/**
+ * @requires !Number.isNaN(bounds.leftX) && !Number.isNaN(bounds.rightX) && !Number.isNaN(leftX) && !Number.isNaN(rightX)
+ * @ensures contains: bounds.leftX <= leftX && bounds.rightX >= rightX && bounds.leftX <= old(bounds.leftX) && bounds.rightX >= old(bounds.rightX)
+ * @ensures noLargerThanNeeded: (bounds.leftX === leftX || bounds.leftX === old(bounds.leftX)) && (bounds.rightX === rightX || bounds.rightX === old(bounds.rightX))
+ */
 function expandHorizontalBounds(bounds: SequenceHorizontalBounds, leftX: number, rightX: number): void {
   bounds.leftX = Math.min(bounds.leftX, leftX)
   bounds.rightX = Math.max(bounds.rightX, rightX)

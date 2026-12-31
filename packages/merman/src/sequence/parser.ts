@@ -55,6 +55,10 @@ const CSS_COLOR_NAMES = new Set([
   "brightwhite",
 ])
 
+/**
+ * @ensures implies(arrow === "-x" || arrow === "--x", result === "cross") && implies(arrow === "-)" || arrow === "--)", result === "async")
+ * @ensures implies(arrow === "->" || arrow === "-->", result === "open") && implies(arrow === "->>" || arrow === "-->>", result === undefined)
+ */
 function arrowHeadForSyntax(arrow: string): SequenceArrowHead | undefined {
   if (arrow.endsWith("x")) return "cross"
   if (arrow.endsWith(")")) return "async"
@@ -62,6 +66,10 @@ function arrowHeadForSyntax(arrow: string): SequenceArrowHead | undefined {
   return undefined
 }
 
+/**
+ * @ensures implies(value === "transparent" || value === "Red" || value === "#fff" || value === "rgb(1, 2, 3)", result)
+ * @ensures implies(value === "" || value === "Frontend" || value === "#ff", !result)
+ */
 function isBoxColorToken(value: string): boolean {
   const lowerValue = value.toLowerCase()
   return (
@@ -117,6 +125,7 @@ function ensureParticipant(
   participants.push({ id, label })
 }
 
+/** @ensures implies(content === "", !result) */
 export function isMermaidSequenceDiagram(content: string): boolean {
   return firstMeaningfulMermaidLine(content)?.toLowerCase() === "sequencediagram"
 }

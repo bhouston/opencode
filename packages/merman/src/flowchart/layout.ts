@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core"
 import {
   diagramBoundsFromBounds,
   diagramBoundsFromPoints,
@@ -196,14 +197,21 @@ function verticalRankGaps(
   return gaps
 }
 
+/** @ensures result === (direction !== "TB" && direction !== "TD" && direction !== "BT") */
 function isHorizontalDirection(direction: FlowchartDirection): boolean {
   return direction === "LR" || direction === "RL"
 }
 
+/** @ensures Number.isSafeInteger(result) && result >= 0 */
 export function visualLength(value: string): number {
   return diagramTextWidth(value)
 }
 
+/**
+ * @requires Number.isSafeInteger(fallback) && fallback >= 1
+ * @ensures result >= 1 && Number.isInteger(result)
+ * @ensures implies(value === undefined || !Number.isFinite(value), result === fallback)
+ */
 export function normalizePositiveInt(value: number | undefined, fallback: number): number {
   if (value === undefined || !Number.isFinite(value)) return fallback
   return Math.max(1, Math.trunc(value))
@@ -316,7 +324,12 @@ function rankNodes(diagram: FlowchartDiagram): Map<string, number> {
   return ranks
 }
 
-function translateBounds(bounds: FlowchartBounds, dx: number, dy: number): void {
+/**
+ * @requires Math.abs(bounds.left) <= 1000000000 && Math.abs(bounds.top) <= 1000000000 && Math.abs(bounds.centerX) <= 1000000000 && Math.abs(bounds.centerY) <= 1000000000 && Math.abs(dx) <= 1000000000 && Math.abs(dy) <= 1000000000
+ * @ensures bounds.left === old(bounds.left) + dx && bounds.top === old(bounds.top) + dy
+ * @ensures sameSize: Object.is(bounds.width, old(bounds.width)) && Object.is(bounds.height, old(bounds.height))
+ */
+function translateBounds(bounds: FlowchartBounds, dx: int, dy: int): void {
   translateDiagramBounds(bounds, dx, dy)
 }
 
@@ -379,6 +392,10 @@ function subgraphBoundFromChildren(
   }
 }
 
+/**
+ * @requires leftStart <= leftEnd && rightStart <= rightEnd
+ * @ensures eitherOrder: result === (Math.max(leftStart, rightStart) <= Math.min(leftEnd, rightEnd))
+ */
 function spansOverlap(leftStart: number, leftEnd: number, rightStart: number, rightEnd: number): boolean {
   return leftStart <= rightEnd && rightStart <= leftEnd
 }

@@ -9,12 +9,14 @@ export interface DiagramTextBoxSize {
   lines: string[]
 }
 
+/** @ensures Number.isSafeInteger(result) && result >= 0 */
 export function diagramTextWidth(value: string): number {
   return stringWidth(value)
 }
 
 export const DIAGRAM_LABEL_PADDING_X = 1
 
+/** @ensures result === " " + value + " " */
 export function padDiagramLabelLine(value: string): string {
   const padding = " ".repeat(DIAGRAM_LABEL_PADDING_X)
   return `${padding}${value}${padding}`

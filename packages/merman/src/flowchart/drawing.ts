@@ -200,6 +200,7 @@ function drawRoutedEdge(grid: FlowchartGrid, route: FlowchartEdgeRoute): void {
   }
 }
 
+/** @ensures (result === "database") === (node !== undefined && node.shape === "database") */
 function flowchartNodeStyle(node: FlowchartNode | undefined): "node" | "database" {
   return node?.shape === "database" ? "database" : "node"
 }
@@ -310,10 +311,7 @@ function drawSourceConnectors(
   }
 }
 
-export function createFlowchartDrawing(
-  diagram: FlowchartDiagram,
-  options: FlowchartDiagramRenderOptions = {},
-) {
+export function createFlowchartDrawing(diagram: FlowchartDiagram, options: FlowchartDiagramRenderOptions = {}) {
   const borderStyle = options.borderStyle ?? DEFAULT_BORDER_STYLE
   const layout = layoutFlowchartDiagram(diagram, options)
   const { bounds, routes, subgraphBounds, width, height } = layout

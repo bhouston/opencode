@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core"
 import {
   advanceCoordinate,
   afterFarthestCoordinate,
@@ -54,14 +55,17 @@ interface EdgeRecord {
   targetPort: FlowchartPoint
 }
 
+/** @ensures result === (direction !== "LR" && direction !== "RL") */
 function isVerticalDirection(direction: FlowchartDirection): boolean {
   return direction === "TB" || direction === "TD" || direction === "BT"
 }
 
+/** @ensures (result === "down") === (to.centerY >= from.centerY) */
 function verticalTravel(from: FlowchartEndpointBounds, to: FlowchartEndpointBounds): VerticalTravel {
   return centerCoordinate(to, "y") >= centerCoordinate(from, "y") ? "down" : "up"
 }
 
+/** @ensures againstTheFlow: result === (direction === "BT" ? to.centerY > from.centerY : to.centerY < from.centerY) */
 function isVerticalBackEdge(
   from: FlowchartEndpointBounds,
   to: FlowchartEndpointBounds,
@@ -72,6 +76,7 @@ function isVerticalBackEdge(
     : centerCoordinate(to, "y") < centerCoordinate(from, "y")
 }
 
+/** @ensures againstTheFlow: result === (direction === "RL" ? to.centerX > from.centerX : to.centerX < from.centerX) */
 function isHorizontalBackEdge(
   from: FlowchartEndpointBounds,
   to: FlowchartEndpointBounds,
@@ -82,6 +87,10 @@ function isHorizontalBackEdge(
     : centerCoordinate(to, "x") < centerCoordinate(from, "x")
 }
 
+/**
+ * @ensures implies(to.centerX > from.centerX, result === "right") && implies(to.centerX < from.centerX, result === "left")
+ * @ensures sameColumnFollowsTheFlow: implies(to.centerX === from.centerX, result === (direction === "RL" ? "left" : "right"))
+ */
 function horizontalTravel(
   from: FlowchartEndpointBounds,
   to: FlowchartEndpointBounds,
@@ -212,6 +221,10 @@ function rightRenderExtent(route: FlowchartEdgeRoute): number {
   return right
 }
 
+/**
+ * @requires Math.abs(from.centerX) <= 1000000 && Math.abs(from.centerY) <= 1000000 && Math.abs(to.centerX) <= 1000000 && Math.abs(to.centerY) <= 1000000
+ * @ensures acrossTheRoute: implies(from.centerY === to.centerY, result === "y") && implies(from.centerX === to.centerX && from.centerY !== to.centerY, result === "x")
+ */
 function parallelLaneAxis(from: FlowchartEndpointBounds, to: FlowchartEndpointBounds): DiagramAxis {
   return Math.abs(to.centerX - from.centerX) >= Math.abs(to.centerY - from.centerY) ? "y" : "x"
 }
@@ -399,17 +412,27 @@ function horizontalEntrySubgraph(diagram: FlowchartDiagram, edge: FlowchartEdge)
   return undefined
 }
 
+/** @ensures (result === "left") === (subgraph.direction === "RL") */
 function horizontalSubgraphEntryTravel(subgraph: FlowchartSubgraph): HorizontalTravel {
   return subgraph.direction === "RL" ? "left" : "right"
 }
 
-function horizontalSubgraphEntryLane(subgraph: FlowchartSubgraph, subgraphBound: FlowchartSubgraphBounds): number {
+/**
+ * @requires Math.abs(subgraphBound.left) <= 1000000 && 0 <= subgraphBound.width && subgraphBound.width <= 1000000
+ * @ensures outside: result <= subgraphBound.left - 3 || result >= subgraphBound.left + subgraphBound.width + 3
+ */
+function horizontalSubgraphEntryLane(subgraph: FlowchartSubgraph, subgraphBound: FlowchartSubgraphBounds): int {
   return subgraph.direction === "RL"
     ? subgraphBound.left + subgraphBound.width + BUS_CLEARANCE
     : subgraphBound.left - BUS_CLEARANCE
 }
 
-function horizontalSubgraphJoinY(from: FlowchartSubgraphBounds, targetSubgraphBound: FlowchartSubgraphBounds): number {
+/**
+ * @requires Math.abs(from.top) <= 1000000 && Math.abs(targetSubgraphBound.top) <= 1000000 && 0 <= from.height && from.height <= 1000000 && 0 <= targetSubgraphBound.height && targetSubgraphBound.height <= 1000000
+ * @ensures inTheGapBelow: implies(from.centerY <= targetSubgraphBound.centerY && from.top + from.height < targetSubgraphBound.top, from.top + from.height <= result && result < targetSubgraphBound.top)
+ * @ensures inTheGapAbove: implies(from.centerY > targetSubgraphBound.centerY && targetSubgraphBound.top + targetSubgraphBound.height < from.top, targetSubgraphBound.top + targetSubgraphBound.height <= result && result < from.top)
+ */
+function horizontalSubgraphJoinY(from: FlowchartSubgraphBounds, targetSubgraphBound: FlowchartSubgraphBounds): int {
   if (from.centerY <= targetSubgraphBound.centerY) {
     const start = from.top + from.height
     const end = targetSubgraphBound.top - 1
@@ -421,11 +444,16 @@ function horizontalSubgraphJoinY(from: FlowchartSubgraphBounds, targetSubgraphBo
   return start <= end ? Math.floor((start + end) / 2) : end
 }
 
+/**
+ * @requires Math.abs(from.top) <= 1000000 && 0 <= from.height && from.height <= 1000000 && Math.abs(targetPort.y) <= 1000000
+ * @ensures beforeTheTarget: implies(targetBelow, result < targetPort.y) && implies(!targetBelow, result > targetPort.y)
+ * @ensures outsideTheBoxWhenThereIsRoom: implies(targetBelow && from.top + from.height < targetPort.y, result >= from.top + from.height) && implies(!targetBelow && targetPort.y + 1 < from.top, result < from.top)
+ */
 function horizontalSubgraphExitJoinY(
   from: FlowchartSubgraphBounds,
   targetPort: FlowchartPoint,
   targetBelow: boolean,
-): number {
+): int {
   if (targetBelow) {
     const outside = from.top + from.height
     const beforeTarget = targetPort.y - 1
@@ -773,9 +801,16 @@ function pathIntersectsBounds(
   return false
 }
 
+/**
+ * @requires Math.abs(bounds.left) <= 1000000 && Math.abs(bounds.top) <= 1000000 && 1 <= bounds.width && bounds.width <= 1000000 && 1 <= bounds.height && bounds.height <= 1000000
+ * @requires label === undefined || (Math.abs(label.point.x) <= 1000000 && Math.abs(label.point.y) <= 1000000 && 1 <= label.width && label.width <= 1000000 && 1 <= label.height && label.height <= 1000000)
+ * @ensures implies(label === undefined, !result)
+ * @ensures sameCorner: implies(label !== undefined && label.point.x === bounds.left && label.point.y === bounds.top, result)
+ * @ensures besideIsApart: implies(label !== undefined && (label.point.x >= bounds.left + bounds.width || label.point.y >= bounds.top + bounds.height || label.point.x + label.width <= bounds.left || label.point.y + label.height <= bounds.top), !result)
+ */
 function labelIntersectsBounds(
   label: FlowchartEdgeLabelLayout | undefined,
-  bounds: { left: number; top: number; width: number; height: number },
+  bounds: { left: int; top: int; width: int; height: int },
 ): boolean {
   if (!label) return false
   return (
@@ -786,6 +821,13 @@ function labelIntersectsBounds(
   )
 }
 
+/**
+ * @requires Math.abs(bounds.left) <= 1000000 && Math.abs(bounds.top) <= 1000000 && 1 <= bounds.width && bounds.width <= 1000000 && 1 <= bounds.height && bounds.height <= 1000000
+ * @requires label === undefined || (Math.abs(label.point.x) <= 1000000 && Math.abs(label.point.y) <= 1000000 && 1 <= label.width && label.width <= 1000000 && 1 <= label.height && label.height <= 1000000)
+ * @ensures implies(label === undefined, !result)
+ * @ensures insideIsFree: implies(label !== undefined && label.point.x > bounds.left && label.point.y > bounds.top && label.point.x + label.width < bounds.left + bounds.width && label.point.y + label.height < bounds.top + bounds.height, !result)
+ * @ensures outsideIsFree: implies(label !== undefined && (label.point.x >= bounds.left + bounds.width || label.point.y >= bounds.top + bounds.height || label.point.x + label.width <= bounds.left || label.point.y + label.height <= bounds.top), !result)
+ */
 function labelIntersectsSubgraphFrame(
   label: FlowchartEdgeLabelLayout | undefined,
   bounds: FlowchartSubgraphBounds,
@@ -872,6 +914,10 @@ function pathsIntersect(left: readonly FlowchartPoint[], right: readonly Flowcha
   return orthogonalPathPoints(right).some((point) => occupied.has(`${point.x}:${point.y}`))
 }
 
+/**
+ * @ensures implies(result, left.from !== right.from && left.to !== right.to)
+ * @ensures implies(left.from === right.to || left.to === right.from, !result)
+ */
 function endpointDisjoint(left: FlowchartEdge, right: FlowchartEdge): boolean {
   return left.from !== right.from && left.from !== right.to && left.to !== right.from && left.to !== right.to
 }
@@ -1508,6 +1554,11 @@ export function avoidFlowchartFrameBorders(
   }
 }
 
+/**
+ * @requires Math.abs(bounds.left) <= 1000000 && Math.abs(bounds.width) <= 1000000
+ * @ensures implies(result === "left", sourcePoint.x < bounds.left) && implies(result === "right", sourcePoint.x >= bounds.left + bounds.width) && implies(result === "top", sourcePoint.y < bounds.top)
+ * @ensures aboveOrBelow: implies(sourcePoint.x >= bounds.left && sourcePoint.x < bounds.left + bounds.width, result === "top" || result === "bottom")
+ */
 function sideForOutsidePoint(bounds: FlowchartEndpointBounds, sourcePoint: FlowchartPoint): DiagramSide {
   if (sourcePoint.x < bounds.left) return "left"
   if (sourcePoint.x >= bounds.left + bounds.width) return "right"
@@ -1515,6 +1566,10 @@ function sideForOutsidePoint(bounds: FlowchartEndpointBounds, sourcePoint: Flowc
   return "bottom"
 }
 
+/**
+ * @ensures oneCell: result.length === 1
+ * @ensures implies(side === "left", result === "┤") && implies(side === "right", result === "├") && implies(side === "top", result === "┴") && implies(side === "bottom", result === "┬")
+ */
 function connectorChar(side: DiagramSide): string {
   switch (side) {
     case "left":
@@ -1528,6 +1583,12 @@ function connectorChar(side: DiagramSide): string {
   }
 }
 
+/**
+ * @requires Math.abs(from.left) <= 1000000 && Math.abs(from.top) <= 1000000
+ * @requires 1 <= from.width && from.width <= 1000000 && 1 <= from.height && from.height <= 1000000
+ * @ensures inLineWithThePort: result.x === sourcePoint.x || result.y === sourcePoint.y
+ * @ensures oneCell: result.char.length === 1
+ */
 export function flowchartSourceConnector(
   from: FlowchartEndpointBounds,
   sourcePoint: FlowchartPoint,

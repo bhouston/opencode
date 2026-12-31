@@ -15,6 +15,7 @@ export interface StateSearchSpace {
   maxY: number
 }
 
+/** @ensures result.remaining === 250000 */
 export function createStateSearchBudget(): StateSearchBudget {
   return { remaining: MAX_RENDER_SEARCH_VISITS }
 }
@@ -98,6 +99,10 @@ export function findStateManhattanPath(
   return path.reverse()
 }
 
+/**
+ * @requires Number.isSafeInteger(point.x) && Number.isSafeInteger(point.y)
+ * @ensures result === String(point.x) + ":" + String(point.y)
+ */
 function pointKey(point: DiagramPoint): string {
   return `${point.x}:${point.y}`
 }

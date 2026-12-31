@@ -93,12 +93,17 @@ function drawAxis(
   }
 }
 
+/**
+ * @requires Number.isFinite(span) && span >= 1
+ * @ensures aboutFourTicks: result >= span / 4 || result === 31536000000
+ * @ensures result >= 1000
+ */
 function tickStep(span: number): number {
   const steps = [
     1_000, 5_000, 10_000, 30_000, 60_000, 300_000, 900_000, 3_600_000, 21_600_000, 43_200_000, 86_400_000, 172_800_000,
     604_800_000, 2_592_000_000, 31_536_000_000,
   ]
-  return steps.find((step) => step >= span / 4) ?? steps.at(-1)!
+  return steps.find((step) => step >= span / 4) ?? steps[steps.length - 1]!
 }
 
 function drawTask(
@@ -158,6 +163,7 @@ function entryLabel(diagram: GanttDiagram, index: number, layout: GanttLabelLayo
   return `  ${last ? "└" : "├"}─ ${entry.task.label}`
 }
 
+/** @ensures implies(line === "thin", result === "─") && implies(line === "double", result === "═") && implies(line === "dashed", result === "╌") && implies(line === "heavy", result === "━") */
 function lineGlyph(line: GanttLineStyle): string {
   if (line === "thin") return "─"
   if (line === "double") return "═"
@@ -165,12 +171,20 @@ function lineGlyph(line: GanttLineStyle): string {
   return "━"
 }
 
+/**
+ * @ensures implies(line === "thin" || line === "dashed", result.start === "╶" && result.end === "╴")
+ * @ensures implies(line === "double", result.start === "╞" && result.end === "╡") && implies(line === "heavy", result.start === "╺" && result.end === "╸")
+ */
 function capGlyphs(line: GanttLineStyle): { start: string; end: string } {
   if (line === "thin" || line === "dashed") return { start: "╶", end: "╴" }
   if (line === "double") return { start: "╞", end: "╡" }
   return { start: "╺", end: "╸" }
 }
 
+/**
+ * @ensures implies(options.trackTone === "medium", result === "trackMedium") && implies(options.trackTone === "dim", result === "trackDim")
+ * @ensures faintByDefault: implies(options.trackTone === undefined || options.trackTone === "faint", result === "trackFaint")
+ */
 function trackCellStyle(options: GanttDiagramRenderOptions): "trackMedium" | "trackDim" | "trackFaint" {
   if (options.trackTone === "medium") return "trackMedium"
   if (options.trackTone === "dim") return "trackDim"

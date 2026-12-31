@@ -36,10 +36,16 @@ export interface SpatialCollisionPolicy {
   clearance?: number | SpatialClearance | Partial<Record<SpatialRole, number | SpatialClearance>>
 }
 
+/**
+ * @requires !Number.isNaN(fromX) && !Number.isNaN(toX)
+ * @ensures result.fromX <= result.toX && Object.is(result.y, y)
+ * @ensures sameEnds: (result.fromX === fromX && result.toX === toX) || (result.fromX === toX && result.toX === fromX)
+ */
 function normalizedSpan(y: number, fromX: number, toX: number): SpatialSpan {
   return { y, fromX: Math.min(fromX, toX), toX: Math.max(fromX, toX) }
 }
 
+/** @ensures Number.isInteger(value) */
 function assertFiniteInteger(value: number, name: string): void {
   if (!Number.isFinite(value) || !Number.isInteger(value)) throw new RangeError(`${name} must be a finite integer`)
 }
@@ -114,10 +120,15 @@ export function spatialPathClaim(
   return { id, owner, role, spans: spatialPathSpans(points) }
 }
 
+/**
+ * @ensures (result === 0) === (left.id === right.id)
+ * @ensures (result === -1) === (left.id < right.id) && (result === 1) === (left.id > right.id)
+ */
 function compareClaims(left: SpatialClaim, right: SpatialClaim): number {
   return left.id < right.id ? -1 : left.id > right.id ? 1 : 0
 }
 
+/** @ensures implies(result, left.id === right.id && left.owner === right.owner && left.role === right.role && left.spans.length === right.spans.length) */
 function sameClaim(left: SpatialClaim, right: SpatialClaim): boolean {
   return (
     left.id === right.id &&
@@ -141,11 +152,20 @@ function pointIsContact(point: DiagramPoint, existing: SpatialClaim, contacts: r
   )
 }
 
+/**
+ * @ensures sameOwner: implies(moving.owner === existing.owner, result)
+ * @ensures twoOwners: implies(moving.owner !== existing.owner, result === (moving.role === "route" && existing.role === "route"))
+ */
 function rolesMayOverlap(moving: SpatialClaim, existing: SpatialClaim): boolean {
   if (moving.owner === existing.owner) return true
   return moving.role === "route" && existing.role === "route"
 }
 
+/**
+ * @ensures neverNegative: result.x >= 0 && result.y >= 0 && Number.isInteger(result.x) && Number.isInteger(result.y)
+ * @ensures implies(clearance === undefined, result.x === 0 && result.y === 0)
+ * @ensures implies(typeof clearance === "number", result.x === clearance && result.y === clearance)
+ */
 function normalizeClearance(clearance: number | SpatialClearance | undefined): SpatialClearance {
   const x = typeof clearance === "number" ? clearance : (clearance?.x ?? 0)
   const y = typeof clearance === "number" ? clearance : (clearance?.y ?? 0)
@@ -155,6 +175,10 @@ function normalizeClearance(clearance: number | SpatialClearance | undefined): S
   return { x, y }
 }
 
+/**
+ * @requires Number.isInteger(span.fromX) && Number.isInteger(span.toX) && Math.abs(span.fromX) <= 1000000 && Math.abs(span.toX) <= 1000000 && Number.isInteger(clearance.x) && 0 <= clearance.x && clearance.x <= 1000000
+ * @ensures Object.is(result.y, span.y) && result.fromX === span.fromX - clearance.x && result.toX === span.toX + clearance.x
+ */
 function inflateSpan(span: SpatialSpan, clearance: SpatialClearance): SpatialSpan {
   return { y: span.y, fromX: span.fromX - clearance.x, toX: span.toX + clearance.x }
 }

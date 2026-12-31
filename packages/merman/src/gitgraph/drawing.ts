@@ -211,12 +211,21 @@ function isFork(
   return parent !== undefined && laneByBranch.get(parent.branch) !== laneByBranch.get(commit.branch)
 }
 
+/**
+ * @ensures oneCell: result.length === 1
+ * @ensures implies(commit.type === "REVERSE", result === "⊗") && implies(commit.type === "HIGHLIGHT", result === "◆")
+ * @ensures mergesDiffer: implies(commit.type === "NORMAL", result === (commit.parents.length > 1 ? "◎" : "●"))
+ */
 function commitGlyph(commit: GitGraphCommit): string {
   if (commit.type === "REVERSE") return "⊗"
   if (commit.type === "HIGHLIGHT") return "◆"
   return commit.parents.length > 1 ? "◎" : "●"
 }
 
+/**
+ * @ensures implies(commit.type === "REVERSE", result === "reverse") && implies(commit.type === "HIGHLIGHT", result === "highlight")
+ * @ensures implies(commit.type === "NORMAL", (result === "merge") === (commit.parents.length > 1))
+ */
 function commitStyle(commit: GitGraphCommit): GitGraphCellStyle {
   if (commit.type === "REVERSE") return "reverse"
   if (commit.type === "HIGHLIGHT") return "highlight"
@@ -229,6 +238,10 @@ function commitLabel(commit: GitGraphCommit, heads: Map<string, string[]>): stri
   return decorations.length === 0 ? subject : `${subject}  ${decorations.join(" ")}`
 }
 
+/**
+ * @requires Number.isInteger(lane) && 0 <= lane && lane <= 1000000
+ * @ensures repeatsAfterEight: result === "branch" + String(lane % 8)
+ */
 function branchStyle(lane: number): GitGraphCellStyle {
   return `branch${lane % 8}` as GitGraphCellStyle
 }
