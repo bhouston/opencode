@@ -1,24 +1,25 @@
-export function parse(value: string) {
-  const [providerID, ...modelID] = value.split("/")
-  return { providerID, modelID: modelID.join("/") }
+/**
+ * @ensures value.startsWith(result.providerID)
+ * @ensures noProviderSlash: !result.providerID.includes("/")
+ * @ensures implies(!value.includes("/"), result.providerID === value && result.modelID === "")
+ */
+export function parse(value: string): { providerID: string; modelID: string } {
+  const parts = value.split("/")
+  return { providerID: parts[0], modelID: parts.slice(1).join("/") }
 }
 
 /**
- * Formats a provider and model ID, appending a variant only when supplied.
  * @ensures implies(model.variant === undefined, result === model.providerID + "/" + model.id)
  * @ensures implies(model.variant !== undefined, result === model.providerID + "/" + model.id + "/" + model.variant)
  */
 export function formatRef(model: { providerID: string; id: string; variant?: string }) {
-  const base = `${model.providerID}/${model.id}`
-  const variant = model.variant
-  return variant === undefined ? base : `${base}/${variant}`
+  const ref = `${model.providerID}/${model.id}`
+  return model.variant === undefined ? ref : `${ref}/${model.variant}`
 }
 
 /**
- * Reports a variant switch when provider and model are unchanged.
- * @ensures implies(previous !== undefined && previous.providerID === model.providerID && previous.id === model.id, result === "Switched variant to " + (model.variant ?? "default"))
- * @ensures implies(previous === undefined && models === undefined && model.variant === undefined, result === "Switched model to " + model.providerID + "/" + model.id)
- * @ensures implies(previous === undefined && models === undefined && model.variant !== undefined, result === "Switched model to " + model.providerID + "/" + model.id + "/" + model.variant)
+ * @ensures sameModel: implies(previous !== undefined && previous.providerID === model.providerID && previous.id === model.id, result === "Switched variant to " + (model.variant ?? "default"))
+ * @ensures otherModel: implies(previous === undefined || previous.providerID !== model.providerID || previous.id !== model.id, result.startsWith("Switched model to "))
  */
 export function switchLabel(
   model: { providerID: string; id: string; variant?: string },

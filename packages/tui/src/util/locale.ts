@@ -1,3 +1,4 @@
+import type { int } from "@verifyscript/core"
 import { stringWidth } from "./string-width"
 
 export function titlecase(str: string) {
@@ -16,7 +17,13 @@ export function datetime(input: number): string {
   return `${localTime} · ${localDate}`
 }
 
-export function number(num: number): string {
+/**
+ * @requires 0 <= num
+ * @ensures implies(num < 1000, result === String(num))
+ * @ensures implies(1000 <= num && num < 999950, result.endsWith("K"))
+ * @ensures implies(num >= 999950, result.endsWith("M"))
+ */
+export function number(num: int): string {
   // 999950+ would round to "1000.0K"
   if (num >= 999950) {
     return (num / 1000000).toFixed(1) + "M"
@@ -26,9 +33,15 @@ export function number(num: number): string {
   return num.toString()
 }
 
-export { duration } from "@opencode/util/duration"
+export { duration } from "../../../util/src/duration"
 
-export function truncate(str: string, len: number): string {
+/**
+ * @requires len >= 1
+ * @ensures fits: result.length <= len
+ * @ensures shortTextIsKept: implies(str.length <= len, result === str)
+ * @ensures implies(str.length > len, result.length === len && result.endsWith("…") && str.startsWith(result.slice(0, len - 1)))
+ */
+export function truncate(str: string, len: int): string {
   if (str.length <= len) return str
   return str.slice(0, len - 1) + "…"
 }
@@ -61,12 +74,24 @@ export function truncateWidth(str: string, width: number): string {
   return takeWidth(str, width - 1) + "…"
 }
 
-export function truncateLeft(str: string, len: number): string {
+/**
+ * @requires len >= 2
+ * @ensures fits: result.length <= len
+ * @ensures shortTextIsKept: implies(str.length <= len, result === str)
+ * @ensures implies(str.length > len, result.length === len && result.startsWith("…") && str.endsWith(result.slice(1)))
+ */
+export function truncateLeft(str: string, len: int): string {
   if (str.length <= len) return str
   return "…" + str.slice(-(len - 1))
 }
 
-export function truncateMiddle(str: string, maxLength: number = 35): string {
+/**
+ * @ensures implies(maxLength <= 0, result === "")
+ * @ensures shortTextIsKept: implies(maxLength > 0 && str.length <= maxLength, result === str)
+ * @ensures usesTheWholeSpace: implies(maxLength > 0 && str.length > maxLength, result.length === maxLength)
+ * @ensures keepsTheStart: implies(maxLength > 1 && str.length > maxLength, result.startsWith(str.slice(0, 1)))
+ */
+export function truncateMiddle(str: string, maxLength: int = 35): string {
   if (maxLength <= 0) return ""
   if (str.length <= maxLength) return str
 

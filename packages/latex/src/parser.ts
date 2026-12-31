@@ -566,6 +566,12 @@ function row(body: MathNode[]): MathNode {
   return { type: "row", body }
 }
 
+/**
+ * @ensures implies(value === "+" || value === "-" || value === "*" || value === "/", result === "binary")
+ * @ensures implies(value === "=" || value === "<" || value === ">", result === "relation") && implies(value === ",", result === "punctuation")
+ * @ensures brackets: implies(value === "(" || value === "[" || value === "{", result === "opening") && implies(value === ")" || value === "]" || value === "}", result === "closing")
+ * @ensures lettersAndDigits: implies(value === "a" || value === "x" || value === "0" || value === "α", result === "ordinary")
+ */
 function inferRole(value: string): "binary" | "relation" | "punctuation" | "opening" | "closing" | "ordinary" {
   if ("+-*/×÷±∓".includes(value)) return "binary"
   if ("=<>≤≥≠≈∈∉⊂⊃".includes(value)) return "relation"

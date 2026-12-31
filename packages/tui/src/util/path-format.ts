@@ -32,6 +32,10 @@ export function formatPath(
   return options.forwardSlashes ? formatted.replaceAll("\\", "/") : formatted
 }
 
+/**
+ * @ensures implies(input.startsWith("\\\\") || input === "C:\\" || input === "c:/a", result)
+ * @ensures implies(input === "" || input.startsWith("/") || input === "C:", !result)
+ */
 function windowsPath(input: string) {
   return /^[A-Za-z]:[\\/]/.test(input) || input.startsWith("\\\\")
 }

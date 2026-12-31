@@ -1,4 +1,5 @@
-import type { UsageLimitsBudget, UsageLimitsInfo } from "../../../client/src/promise/generated/types.js"
+import type { int } from "@verifyscript/core"
+import type { UsageLimitsBudget, UsageLimitsInfo } from "@opencode/client"
 import type { GoRefusal } from "@opencode/schema/go-refusal"
 
 /** A model as the usage limits read it: its OpenCode IDs, its price and context window, and its provider. */
@@ -35,10 +36,7 @@ export type UsageLevel = "plenty" | "low" | "out" | "reached"
 
 /**
  * OpenCode Console serves the model, so the workspace's limits can apply; OpenCode Go bills its own allowance.
- * @ensures implies(provider === undefined, result === false)
- * @ensures implies(provider !== undefined && provider.id === "opencode-go", result === false)
- * @ensures implies(provider !== undefined && provider.integrationID !== "opencode", result === false)
- * @ensures implies(provider !== undefined && provider.integrationID === "opencode" && provider.id !== "opencode-go", result === true)
+ * @ensures result === (provider !== undefined && provider.integrationID === "opencode" && provider.id !== "opencode-go")
  */
 export function servedByConsole(provider: LimitedProvider | undefined) {
   return provider?.integrationID === "opencode" && provider.id !== "opencode-go"
@@ -70,8 +68,10 @@ export function modelUsage(
 }
 
 /**
- * @ensures implies(usage.reached || usage.left <= 0, result === "reached")
- * @ensures implies(!usage.reached && usage.left > 0, result !== "reached")
+ * @requires Number.isFinite(usage.left) && Number.isFinite(model.limit.context) && 0 <= model.limit.context && model.limit.context <= 1000000000
+ * @requires model.cost.every((cost) => Number.isFinite(cost.input) && 0 <= cost.input && cost.input <= 1000000)
+ * @ensures (result === "reached") === (usage.reached || usage.left <= 0)
+ * @ensures freeModel: implies(model.cost.length === 0 && !usage.reached && usage.left > 0, result === "plenty")
  */
 export function usageLevel(usage: ModelUsage, model: LimitedModel): UsageLevel {
   if (usage.reached || usage.left <= 0) return "reached"
@@ -109,8 +109,7 @@ export function formatDay(at: number) {
 
 /**
  * A Go usage window as people say it: 5-hour, weekly or monthly.
- * @ensures implies(limitName === "5 hour", result === "5-hour")
- * @ensures implies(limitName !== "5 hour", result === limitName)
+ * @ensures implies(limitName === "5 hour", result === "5-hour") && implies(limitName !== "5 hour", result === limitName)
  */
 export function goWindowName(limitName: string | undefined) {
   return limitName === "5 hour" ? "5-hour" : limitName
@@ -135,8 +134,13 @@ export function refusalReset(error: { readonly response?: { readonly body: strin
   return Number.isNaN(at) ? undefined : at
 }
 
-/** When a refused request may retry, from its `retry-after` counted from `base`; nothing past 45 days, as a bad header. */
-export function retryReset(error: { readonly retryAfterMs?: number } | undefined, base: number) {
+/**
+ * When a refused request may retry, from its `retry-after` counted from `base`; nothing past 45 days, as a bad header.
+ * @requires 0 <= base && base <= 8000000000000000
+ * @ensures notBefore: result === undefined || result >= base
+ * @ensures implies(error === undefined || error.retryAfterMs === undefined, result === undefined)
+ */
+export function retryReset(error: { readonly retryAfterMs?: number } | undefined, base: int) {
   const delay = error?.retryAfterMs
   if (delay === undefined || !Number.isFinite(delay) || delay < 0 || delay > 45 * 86_400_000) return undefined
   const at = base + delay
@@ -185,6 +189,10 @@ function list(items: readonly string[]) {
   return new Intl.ListFormat("en-US", { style: "long", type: "conjunction" }).format(items)
 }
 
+/**
+ * @ensures neverNegative: Number.isNaN(result.left) || result.left >= 0
+ * @ensures Object.is(result.spent, spent)
+ */
 function limit(budget: UsageLimitsBudget, spent: number): ModelLimit {
   return { budget, spent, left: Math.max(0, budget.limit - spent) }
 }

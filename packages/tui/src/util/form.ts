@@ -12,6 +12,10 @@ export function isFormAnswerField(field: FormField): field is FormAnswerField {
   return field.type !== "external"
 }
 
+/**
+ * @ensures implies(field.title !== undefined, result === field.title)
+ * @ensures implies(field.title === undefined && field.type === "external", result === field.url)
+ */
 export function formLabel(field: FormField) {
   return field.title ?? (field.type === "external" ? field.url : field.key)
 }

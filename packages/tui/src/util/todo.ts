@@ -22,6 +22,13 @@ export function parseTodos(value: unknown): Todo[] {
   })
 }
 
+/**
+ * @ensures sameWidth: result.length === 3 && result.startsWith("[") && result.endsWith("]")
+ * @ensures implies(ascii, result === "[x]" || result === "[>]" || result === "[-]" || result === "[ ]")
+ * @ensures implies(status === "pending", result === "[ ]") && implies(status === "cancelled", result === "[-]")
+ * @ensures implies(status === "completed" && ascii, result === "[x]") && implies(status === "in_progress" && ascii, result === "[>]")
+ * @ensures implies(status === "completed" && !ascii, result === "[✓]") && implies(status === "in_progress" && !ascii, result === "[•]")
+ */
 export function todoMarker(status: TodoStatus, ascii = false) {
   if (status === "completed") return ascii ? "[x]" : "[✓]"
   if (status === "in_progress") return ascii ? "[>]" : "[•]"

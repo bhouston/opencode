@@ -136,6 +136,7 @@ function group(node: MathNode): MathNode {
   return several ? { type: "delimited", left: "(", body: node, right: ")" } : node
 }
 
+/** @ensures result.type === "symbol" */
 function symbol(value: string): MathNode {
   return { type: "symbol", value, role: "ordinary" }
 }
@@ -184,6 +185,11 @@ function mark(accent: AccentKind, body: MathNode) {
   }
 }
 
+/**
+ * @ensures oneSymbol: result.length === 1
+ * @ensures implies(accent === "hat" || accent === "widehat", result === "^") && implies(accent === "bar" || accent === "overline", result === "‾") && implies(accent === "underline", result === "_")
+ * @ensures implies(accent === "vec", result === "→") && implies(accent === "tilde", result === "~") && implies(accent === "dot", result === "˙") && implies(accent === "ddot", result === "¨")
+ */
 function spacing(accent: AccentKind) {
   switch (accent) {
     case "hat":

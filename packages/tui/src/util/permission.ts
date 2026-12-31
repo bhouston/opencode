@@ -176,6 +176,10 @@ export function permissionPresentation(
   }
 }
 
+/**
+ * @ensures implies(!value.includes("*"), result === value)
+ * @ensures implies(value === "/*", result === "/") && implies(value === "/a/*", result === "/a")
+ */
 function wildcardDirectory(value: string) {
   const wildcard = value.indexOf("*")
   if (wildcard === -1) return value
@@ -184,6 +188,7 @@ function wildcardDirectory(value: string) {
   return prefix.replace(/[\\/]+$/, "")
 }
 
+/** @ensures neverEmpty: result.length > 0 */
 export function permissionAlwaysLines(input: { action: string; save?: ReadonlyArray<string> }): string[] {
   const save = input.save ?? []
   if (save.length === 1 && save[0] === "*") {
@@ -192,6 +197,10 @@ export function permissionAlwaysLines(input: { action: string; save?: ReadonlyAr
   return ["This will always allow the following patterns for this project.", ...save.map((item) => `- ${item}`)]
 }
 
+/**
+ * @ensures implies(option === "once", result === "Allow once") && implies(option === "always", result === "Always allow") && implies(option === "reject", result === "Reject")
+ * @ensures implies(option === "confirm", result === "Confirm") && implies(option === "cancel", result === "Cancel")
+ */
 export function permissionOptionLabel(option: "once" | "always" | "reject" | "confirm" | "cancel") {
   if (option === "once") return "Allow once"
   if (option === "always") return "Always allow"
@@ -216,6 +225,7 @@ function dict(value: unknown): Dict {
   return value as Dict
 }
 
+/** @ensures implies(typeof value === "string", result === value) && implies(typeof value !== "string", result === "") */
 function text(value: unknown) {
   return typeof value === "string" ? value : ""
 }

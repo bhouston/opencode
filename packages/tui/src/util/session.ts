@@ -1,6 +1,7 @@
+import type { int } from "@verifyscript/core"
 import type { JobInfo, ModelInfo, SessionMessageInfo } from "@opencode/client"
 import { lastAssistantWithUsage } from "@opencode/client/solid"
-import { SessionTurn } from "@opencode/util/session-turn"
+import { SessionTurn } from "../../../util/src/session-turn"
 import { Locale } from "./locale"
 
 type SessionNode = {
@@ -62,7 +63,8 @@ export function contextUsage(
     last.tokens.cache.write > 0 ||
     messages.some(
       (message) =>
-        message.type === "assistant" && ((message.tokens?.cache.read ?? 0) > 0 || (message.tokens?.cache.write ?? 0) > 0),
+        message.type === "assistant" &&
+        ((message.tokens?.cache.read ?? 0) > 0 || (message.tokens?.cache.write ?? 0) > 0),
     ) ||
     Boolean(model?.cost?.some((tier) => tier.cache.read > 0 || tier.cache.write > 0))
   const cacheHitPercent = hasCacheSupport ? SessionTurn.cacheHitPercent(last.tokens) : undefined
@@ -76,7 +78,11 @@ export function contextUsage(
   }
 }
 
-export function formatContextUsage(tokens: number, percent?: number) {
+/**
+ * @requires 0 <= tokens && (percent === undefined || Number.isSafeInteger(percent))
+ * @ensures implies(percent !== undefined, result.endsWith("%)"))
+ */
+export function formatContextUsage(tokens: int, percent?: number) {
   const value = Locale.number(tokens)
   return percent === undefined ? value : `${value} (${percent}%)`
 }

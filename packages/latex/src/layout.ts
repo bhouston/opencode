@@ -444,6 +444,7 @@ function delimiterBox(
   return result
 }
 
+/** @ensures plainDelimiters: implies(delimiter === "│" || delimiter === "║" || delimiter === "/", result[0] === delimiter && result[1] === delimiter && result[2] === delimiter) */
 function delimiterGlyphs(delimiter: string): [string, string, string] {
   switch (delimiter) {
     case "(":
@@ -475,6 +476,11 @@ function delimiterGlyphs(delimiter: string): [string, string, string] {
   }
 }
 
+/**
+ * @ensures implies(environment === "pmatrix", result !== undefined && result[0] === "(" && result[1] === ")") && implies(environment === "bmatrix", result !== undefined && result[0] === "[" && result[1] === "]")
+ * @ensures casesHaveNoRightBrace: implies(environment === "cases", result !== undefined && result[0] === "{" && result[1] === "")
+ * @ensures implies(environment === "matrix" || environment === "aligned" || environment === "array", result === undefined)
+ */
 function matrixDelimiters(environment: string): [string, string] | undefined {
   switch (environment) {
     case "pmatrix":
@@ -565,6 +571,12 @@ function nodeRole(node: MathNode): SymbolRole | undefined {
   return undefined
 }
 
+/**
+ * @ensures implies(count === 0, !result)
+ * @ensures noSpaceAtBrackets: implies(previous === "opening" || current === "closing" || previous === "punctuation" || current === "punctuation", !result)
+ * @ensures spaceAroundRelations: implies(count !== 0 && previous === "ordinary" && (current === "relation" || current === "binary"), result)
+ * @ensures lettersStayTogether: implies(previous === "ordinary" && current === "ordinary", !result)
+ */
 function needsMathSpace(previous: SymbolRole | undefined, current: SymbolRole | undefined, count: number): boolean {
   if (count === 0) return false
   if (previous === "punctuation" || previous === "opening" || current === "punctuation" || current === "closing") {
@@ -580,6 +592,11 @@ function needsMathSpace(previous: SymbolRole | undefined, current: SymbolRole | 
   )
 }
 
+/**
+ * @ensures implies(role !== "binary", result === role)
+ * @ensures aSignIsOrdinary: implies(role === "binary" && (previous === undefined || previous === "relation" || previous === "opening"), result === "ordinary")
+ * @ensures betweenTwoOperands: implies(role === "binary" && previous === "ordinary" && next === "ordinary", result === "binary")
+ */
 function normalizeBinaryRole(
   role: SymbolRole | undefined,
   previous: SymbolRole | undefined,

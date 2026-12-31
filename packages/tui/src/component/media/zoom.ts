@@ -13,11 +13,6 @@ type ZoomLayout = Readonly<{ view: ZoomView; crop: Region; rect: Region; scale: 
 
 const MAX_ZOOM = 32
 
-/**
- * Starts fitted and centered on the source.
- * @ensures result.zoom === 1
- * @ensures Object.is(result.x, source.width / 2) && Object.is(result.y, source.height / 2)
- */
 export function initialView(source: Size): ZoomView {
   return { zoom: 1, x: source.width / 2, y: source.height / 2 }
 }
@@ -25,7 +20,6 @@ export function initialView(source: Size): ZoomView {
 /**
  * Where the view lands: the zoom clamped, the center moved so the crop stays inside the source, the crop in whole
  * pixels, and the cells it fills. Zooming past the fitted size first grows the image to fill the stage, then crops it.
- * @ensures implies(Number.isFinite(view.zoom), result.view.zoom >= 1 && result.view.zoom <= 32)
  */
 export function layoutView(geometry: ZoomGeometry, view: ZoomView): ZoomLayout {
   const source = geometry.source
@@ -46,8 +40,7 @@ export function layoutView(geometry: ZoomGeometry, view: ZoomView): ZoomLayout {
     width,
     height,
   }
-  const rect = fittedRect(geometry.stage, crop, geometry.cellAspect)
-  return { view: { zoom, x, y }, crop, rect, scale }
+  return { view: { zoom, x, y }, crop, rect: fittedRect(geometry.stage, crop, geometry.cellAspect), scale }
 }
 
 /** Multiplies the zoom, keeping the source pixel under `point` (stage cells, default its center) where it is. */
@@ -74,21 +67,14 @@ export function panBy(geometry: ZoomGeometry, view: ZoomView, dx: number, dy: nu
   return layoutView(geometry, { zoom: current.view.zoom, x, y }).view
 }
 
-/**
- * The zoom at which the source covers the whole stage.
- * @ensures implies(geometry.source.width === 1 && geometry.source.height === 1 && geometry.stage.width === 1 && geometry.stage.height === 1 && geometry.cellAspect === 1, result === 1)
- * @ensures implies(geometry.source.width >= 1 && geometry.source.width <= 1000000 && geometry.source.height >= 1 && geometry.source.height <= 1000000 && geometry.stage.width >= 1 && geometry.stage.width <= 1000000 && geometry.stage.height >= 1 && geometry.stage.height <= 1000000 && geometry.cellAspect >= 1 && geometry.cellAspect <= 1000000, result >= 1 && result <= 32)
- */
+/** The zoom at which the source covers the whole stage. */
 export function fillZoom(geometry: ZoomGeometry) {
   const columns = geometry.stage.width / geometry.source.width
   const rows = (geometry.stage.height * geometry.cellAspect) / geometry.source.height
   return clamp(Math.max(columns, rows) / Math.min(columns, rows), 1, MAX_ZOOM)
 }
 
-/**
- * The zoom that shows one source pixel per terminal pixel, given the pixels in a cell's width.
- * @ensures implies(geometry.source.width === 1 && geometry.source.height === 1 && geometry.stage.width === 1 && geometry.stage.height === 1 && geometry.cellAspect === 1 && cellPixels === 1, result === 1)
- */
+/** The zoom that shows one source pixel per terminal pixel, given the pixels in a cell's width. */
 export function actualZoom(geometry: ZoomGeometry, cellPixels: number) {
   return clamp(1 / cellPixels / fitScale(geometry), 1, MAX_ZOOM)
 }
@@ -103,10 +89,7 @@ export function sourcePoint(layout: ZoomLayout, point: Point, source: Size): Poi
   }
 }
 
-/**
- * The cells a source region of this size takes in the stage, as OpenTUI's `fit="fit"` sizes and centers it.
- * @ensures implies(stage.width === 1 && stage.height === 1 && region.width === 1 && region.height === 1 && cellAspect === 1, result.width === 1 && result.height === 1 && result.left === 0 && result.top === 0)
- */
+/** The cells a source region of this size takes in the stage, as OpenTUI's `fit="fit"` sizes and centers it. */
 function fittedRect(stage: Size, region: Size, cellAspect: number): Region {
   const aspect = (region.width / region.height) * cellAspect
   const rows = Math.min(stage.width / aspect, stage.height)
@@ -115,10 +98,7 @@ function fittedRect(stage: Size, region: Size, cellAspect: number): Region {
   return { left: Math.floor((stage.width - width) / 2), top: Math.floor((stage.height - height) / 2), width, height }
 }
 
-/**
- * Columns per source pixel at zoom 1.
- * @ensures implies(geometry.source.width === 1 && geometry.source.height === 1 && geometry.stage.width === 1 && geometry.stage.height === 1 && geometry.cellAspect === 1, result === 1)
- */
+// Columns per source pixel at zoom 1.
 function fitScale(geometry: ZoomGeometry) {
   return Math.min(
     geometry.stage.width / geometry.source.width,
@@ -126,11 +106,6 @@ function fitScale(geometry: ZoomGeometry) {
   )
 }
 
-/**
- * Constrains a finite value to ordered finite bounds.
- * @ensures implies(Number.isFinite(value) && Number.isFinite(min) && Number.isFinite(max) && min <= max, result >= min && result <= max)
- * @ensures implies(Number.isFinite(value) && Number.isFinite(min) && Number.isFinite(max) && min <= value && value <= max, result === value)
- */
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
 }

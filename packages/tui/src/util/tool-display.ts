@@ -1,3 +1,7 @@
+/**
+ * @ensures implies(name === "bash", result === "shell") && implies(name === "task", result === "subagent") && implies(name === "apply_patch", result === "patch")
+ * @ensures otherNamesAreKept: implies(name !== "bash" && name !== "task" && name !== "apply_patch", result === name)
+ */
 export function canonicalToolName(name: string) {
   if (name === "bash") return "shell"
   if (name === "task") return "subagent"
@@ -5,6 +9,10 @@ export function canonicalToolName(name: string) {
   return name
 }
 
+/**
+ * @ensures result === undefined || (result === value && Number.isFinite(result))
+ * @ensures implies(result === undefined, typeof value !== "number" || !Number.isFinite(value))
+ */
 export function finiteNumber(value: unknown): number | undefined {
   if (typeof value !== "number" || !Number.isFinite(value)) return
   return value
@@ -118,12 +126,20 @@ function shortenUrl(url: HttpUrl, maxWidth: number) {
   return stringWidth(compact) <= maxWidth ? compact : Locale.truncateWidth(base, maxWidth)
 }
 
+/**
+ * @ensures implies(typeof provider !== "string" || provider === "", result === "")
+ * @ensures implies(provider === "opencode", result === "OpenCode")
+ */
 export function webSearchProviderName(provider: unknown) {
   if (typeof provider !== "string" || !provider) return ""
   if (provider === "opencode") return "OpenCode"
   return `${provider[0].toUpperCase()}${provider.slice(1)}`
 }
 
+/**
+ * @ensures result === "Web Search" || result.startsWith("Web Search via ")
+ * @ensures implies(provider === undefined, result === "Web Search")
+ */
 export function webSearchProviderLabel(provider: unknown) {
   const name = webSearchProviderName(provider)
   return name ? `Web Search via ${name}` : "Web Search"

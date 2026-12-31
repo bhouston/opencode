@@ -45,6 +45,10 @@ function stable(version: string) {
     .map(Number)
 }
 
+/**
+ * @requires current.length === 3 && seen.length === 3 && current.every((part) => !Number.isNaN(part)) && seen.every((part) => !Number.isNaN(part))
+ * @ensures result === (current[0] > seen[0] || (current[0] === seen[0] && (current[1] > seen[1] || (current[1] === seen[1] && current[2] > seen[2]))))
+ */
 function newer(current: number[], seen: number[]) {
   const index = current.findIndex((part, index) => part !== seen[index])
   return index !== -1 && current[index] > seen[index]
