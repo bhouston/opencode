@@ -1,5 +1,5 @@
 import { findCounterexample } from '@verifyscript/core'
-import { goWindowName, servedByConsole } from './packages/tui/src/util/usage-limits.ts'
+import { goWindowName, servedByConsole, usageLevel } from './packages/tui/src/util/usage-limits.ts'
 
 const names = [undefined, '', '5 hour', 'weekly', 'monthly', 'other']
 const failure = findCounterexample(
@@ -101,6 +101,22 @@ const servedFailure = findCounterexample(
 )
 if (servedFailure) throw new Error(JSON.stringify(servedFailure))
 console.log('servedByConsole: no counterexample in 5000 generated inputs')
+
+
+const costs = [[], [{ input: 1 }], Array(1)]
+const levelFailure = findCounterexample(
+  (integer) => ({ reached: integer(0, 1) === 1, left: integer(-10, 10), cost: costs[integer(0, costs.length - 1)] }),
+  ({ reached, left, cost }) => {
+    const usage = { reached, left, resetsAt: 0, limits: [] }
+    const model = { id: 'model', providerID: 'provider', cost, limit: { context: 1000 } }
+    const result = usageLevel(usage, model)
+    return (!(usage.reached || usage.left <= 0) || result === 'reached') &&
+      (!(!usage.reached && usage.left > 0) || result !== 'reached')
+  },
+  { numRuns: 5000 },
+)
+if (levelFailure) throw new Error(JSON.stringify(levelFailure))
+console.log('usageLevel: no counterexample in 5000 generated inputs')
 
 const { cacheHitPercent } = await import('./packages/util/src/session-turn.ts')
 

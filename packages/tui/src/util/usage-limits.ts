@@ -69,6 +69,10 @@ export function modelUsage(
   }
 }
 
+/**
+ * @ensures implies(usage.reached || usage.left <= 0, result === "reached")
+ * @ensures implies(!usage.reached && usage.left > 0, result !== "reached")
+ */
 export function usageLevel(usage: ModelUsage, model: LimitedModel): UsageLevel {
   if (usage.reached || usage.left <= 0) return "reached"
   const request = (model.limit.context / 1_000_000) * (model.cost.at(0)?.input ?? 0)
