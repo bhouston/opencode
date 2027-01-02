@@ -118,14 +118,14 @@
     "@types/mime-types": "3.0.1",
     "@types/react": "19.2.17",
     "@typescript/native": "catalog:",
-    "@verifyscript/core": "0.0.24",
+    "@verifyscript/core": "0.0.26",
     "glob": "13.0.5",
     "husky": "9.1.7",
     "oxlint": "1.93.0",
     "prettier": "3.6.2",
     "semver": "^7.6.0",
     "turbo": "2.10.2",
-    "verifyscript": "0.0.24"
+    "verifyscript": "0.0.26"
   },
   "dependencies": {
     "@opencode/plugin": "workspace:*",
